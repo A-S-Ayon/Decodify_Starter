@@ -73,6 +73,12 @@ Objects are placed in tile units and may sit on empty tiles.
 | `objects`     | object[]                       | no       | Everything that is not a tile.                             |
 | `hint`        | string                         | no       | Toast shown for a few seconds on entry.                    |
 
+V2 levels can set `environment` to `sun`, `rain`, `fog`, or `ice`.
+This selects scenery, weather, terrain, and a ground movement profile. A
+level without this field uses its legacy `theme` and normal traction.
+Optional `difficulty` accepts `Easy`, `Medium`, `Hard`, or `Very Hard`
+for the stage card. Optional `objective` provides a short HUD label.
+
 Validation rules are enforced by `npm run validate`; see
 [Validator](#validator) below.
 
@@ -167,6 +173,12 @@ the upper-left corner of tile `(bridgeX, bridgeY)` and extends right for
 positive integer length that keeps the whole bridge within the map. Leave
 those tiles empty so the outline is visible and the approach is clear. Each
 pad powers its own bridge for the current attempt.
+
+Set `"circuit": "A"` or `"circuit": "B"` on a pad to link it into a
+shared circuit. Touching a named pad powers all bridges with that label and
+turns off the other named circuit. Unnamed bridges keep their own power.
+Place the A and B pads on permanent floors. Give the player safe footing
+and either a forward route or a return path whenever they reroute power.
 
 ### Where an object sits
 

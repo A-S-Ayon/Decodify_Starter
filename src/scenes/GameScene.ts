@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
-import { resolveTheme } from '@/config/theme';
+import { resolveEnvironment, resolveTheme } from '@/config/theme';
+import { createEnvironmentBackground } from '@/core/environmentArt';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
@@ -19,7 +20,7 @@ import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
-import type { LevelDef, RunResult } from '@/types';
+import type { Circuit, LevelDef, RunResult } from '@/types';
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
@@ -48,6 +49,8 @@ export class GameScene extends Phaser.Scene {
   player!: Player;
   levelDef!: LevelDef;
 
+  activeCircuit?: Circuit;
+  private grounded = false;
   private finished = false;
   private dying = false;
   private tuning?: TuningPanel;
@@ -69,14 +72,19 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.activeCircuit = undefined;
+    this.grounded = false;
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
 
     this.physics.world.gravity.y = TUNING.gravity;
 
-    const theme = resolveTheme(def.theme);
-    createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
+    if (def.environment) {
+      createEnvironmentBackground(this, def.environment);
+    } else {
+      createBackground(this, resolveTheme(def.theme), (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
+    }
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
@@ -93,6 +101,7 @@ export class GameScene extends Phaser.Scene {
 
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
+    this.player.setEnvironment(def.environment);
 
     this.setupCamera();
     this.setupCollisions();
@@ -127,6 +136,16 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    const grounded = this.player.body.blocked.down;
+    if (grounded && !this.grounded) {
+      this.burst(
+        this.player.x,
+        this.player.body.bottom,
+        resolveEnvironment(this.levelDef.environment).accent,
+        3,
+      );
+    }
+    this.grounded = grounded;
     this.player.update(time, delta);
     this.carryRiders();
 
@@ -182,6 +201,17 @@ export class GameScene extends Phaser.Scene {
         this.completeLevel();
       });
     }
+  }
+
+  routeCircuit(circuit: Circuit): boolean {
+    if (circuit === this.activeCircuit) return false;
+    this.activeCircuit = circuit;
+    for (const child of this.groups.relays.getChildren()) {
+      const relay = child as RelayPad;
+      if (relay.circuit) relay.setPowered(relay.circuit === circuit);
+    }
+    bus.emit('circuit:changed', { circuit });
+    return true;
   }
 
   private bindKeys(): void {
@@ -241,7 +271,7 @@ export class GameScene extends Phaser.Scene {
 
     this.player.kill();
     const alive = gameState.loseLife();
-    this.cameras.main.shake(140, 0.009);
+    this.cameras.main.shake(140, 0.004);
 
     this.time.delayedCall(780, () => {
       if (alive) this.scene.restart({ levelId: this.levelDef.id });
@@ -277,7 +307,6 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
-    this.cameras.main.flash(180, 255, 255, 255);
 
     this.time.delayedCall(550, () => this.finishRun('complete'));
   }

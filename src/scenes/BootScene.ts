@@ -1,9 +1,8 @@
 import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { loadTuningOverrides } from '@/config/physics';
-import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
-import { createBackground } from '@/core/background';
+import { createEnvironmentBackground, createEnvironmentTextures } from '@/core/environmentArt';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
@@ -22,6 +21,7 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     loadTuningOverrides();
     createGameTextures(this);
+    createEnvironmentTextures(this);
     this.scene.start(SCENES.PRELOAD);
   }
 }
@@ -81,74 +81,101 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    const theme = resolveTheme('meadow');
-    createBackground(this, theme, GAME.WIDTH);
+    createEnvironmentBackground(this, 'sun');
 
-    const centerX = GAME.WIDTH / 2;
-
+    const centerX = 287;
+    this.resetArmed = false;
+    const panel = this.add
+      .rectangle(centerX, 270, 510, 424, 0x102039, 0.96)
+      .setStrokeStyle(2, 0xa6ecdd, 0.65);
+    this.add.rectangle(69, 94, 60, 4, 0x8ff2d7);
     this.add
-      .text(centerX, 150, 'DECODIFY', {
+      .text(65, 119, 'DECODIFY', {
         fontFamily: GAME.FONT,
-        fontSize: '72px',
+        fontSize: '86px',
         fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: '#1b2430',
-        strokeThickness: 10,
+        color: '#f7fffa',
       })
-      .setOrigin(0.5)
-      .setShadow(0, 6, '#00000055', 12);
+      .setShadow(0, 4, '#070e20', 1);
+    this.add.text(72, 216, 'C I R C U I T   B R E A K E R', {
+      fontFamily: GAME.MONO,
+      fontSize: '23px',
+      fontStyle: 'bold',
+      color: '#8ff2d7',
+    });
+    this.add.text(72, 271, 'Power the bridges. Reach the next relay.', {
+      fontFamily: GAME.FONT,
+      fontSize: '18px',
+      color: '#c4dbe6',
+    });
 
+    const button = this.add
+      .rectangle(186, 350, 230, 52, 0x8ff2d7)
+      .setStrokeStyle(2, 0xe4fff7)
+      .setInteractive({ useHandCursor: true });
+    button.on('pointerover', () => button.setFillStyle(0xc1ffef));
+    button.on('pointerout', () => button.setFillStyle(0x8ff2d7));
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
-        fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#eaf3ff',
+      .text(186, 350, 'START GAME   ›', {
+        fontFamily: GAME.MONO,
+        fontSize: '17px',
+        fontStyle: 'bold',
+        color: '#13203a',
       })
       .setOrigin(0.5);
+    this.add.text(72, 404, 'ENTER  Start  ·  A/D or ←→  Move  ·  SPACE  Jump', {
+      fontFamily: GAME.MONO,
+      fontSize: '13px',
+      color: '#c4dbe6',
+    });
+    this.footer = this.add.text(72, 450, 'R twice to erase saved progress', {
+      fontFamily: GAME.MONO,
+      fontSize: '12px',
+      color: '#a4bed2',
+    });
 
-    const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
+    const circuit = this.add.graphics();
+    circuit.lineStyle(2, 0xabf4dc, 0.65);
+    circuit.strokeCircle(729, 281, 143);
+    circuit.lineStyle(1, 0xddfff4, 0.38);
+    circuit.strokeCircle(729, 281, 130);
+    circuit.lineBetween(539, 282, 601, 282);
+    circuit.lineBetween(856, 282, 915, 282);
+    circuit.lineBetween(915, 282, 915, 339);
+    circuit.fillStyle(0xb2ffdf);
+    for (const [x, y] of [
+      [729, 138],
+      [729, 424],
+      [915, 339],
+      [562, 282],
+    ]) {
+      circuit.fillRect(x - 3, y - 3, 6, 6);
+    }
+    this.add.ellipse(730, 364, 156, 26, 0x14293c, 0.58);
+    const hero = this.add.sprite(729, 288, PLAYER_SPEC.texture, 0).setScale(5);
     hero.play('player-run');
     this.tweens.add({
       targets: hero,
-      y: 284,
-      duration: 420,
+      y: 273,
+      duration: 520,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
+    this.tweens.add({
+      targets: [hero, panel, circuit],
+      alpha: { from: 0.65, to: 1 },
+      duration: 440,
+    });
 
-    this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
-        fontFamily: GAME.FONT,
-        fontSize: '24px',
-        color: '#ffd166',
-      })
-      .setOrigin(0.5)
-      .setShadow(0, 3, '#00000066', 6);
-
-    this.add
-      .text(
-        centerX,
-        444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
-        {
-          fontFamily: GAME.MONO,
-          fontSize: '13px',
-          color: '#dbe7ff',
-        },
-      )
-      .setOrigin(0.5);
-
-    this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#c9d6e8',
-      })
-      .setOrigin(0.5);
-
+    const space = (event: KeyboardEvent) => {
+      if (event.code === 'Space' && !event.repeat) this.play();
+    };
+    window.addEventListener('keydown', space);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      window.removeEventListener('keydown', space),
+    );
     this.input.keyboard?.on('keydown-ENTER', () => this.play());
-    this.input.keyboard?.on('keydown-SPACE', () => this.play());
     this.input.once('pointerdown', () => this.play());
     this.input.keyboard?.on('keydown-R', () => this.resetProgress());
   }
@@ -163,7 +190,7 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText('R twice to erase saved progress').setColor('#c9d6e8');
       });
       return;
     }

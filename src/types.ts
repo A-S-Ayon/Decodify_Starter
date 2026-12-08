@@ -35,6 +35,9 @@ export interface LevelDef {
   name: string;
   /** Visual theme. Defaults to `meadow`. */
   theme?: ThemeName;
+  environment?: EnvironmentType;
+  difficulty?: Difficulty;
+  objective?: string;
   /** Optional override; defaults to GAME.TILE_SIZE (32). */
   tileSize?: number;
   /** Where the player appears, in tile units. */
@@ -48,6 +51,10 @@ export interface LevelDef {
   /** Short line shown when the level starts. */
   hint?: string;
 }
+
+export type EnvironmentType = 'sun' | 'rain' | 'fog' | 'ice';
+export type Difficulty = 'Easy' | 'Medium' | 'Hard' | 'Very Hard';
+export type Circuit = 'A' | 'B';
 
 export type ThemeName = 'meadow' | 'cave' | 'dusk';
 
@@ -63,6 +70,7 @@ export interface Theme {
 /** Payloads for the global event bus. Add your own events here. */
 export interface GameEvents {
   'coins:changed': { coins: number };
+  'circuit:changed': { circuit: Circuit };
   'lives:changed': { lives: number };
   'score:changed': { score: number };
   'level:started': {

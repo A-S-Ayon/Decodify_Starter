@@ -34,7 +34,7 @@ export const HERO_FRAME_COUNT = 8;
 
 type Ctx = CanvasRenderingContext2D;
 
-function makeCanvas(
+export function makeCanvas(
   scene: Phaser.Scene,
   key: string,
   width: number,
@@ -127,9 +127,9 @@ function drawOneway(ctx: Ctx): void {
 
 function drawSpike(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
-  ctx.fillStyle = '#3d4450';
+  ctx.fillStyle = '#713542';
   ctx.fillRect(2, 26, 28, 5);
-  ctx.fillStyle = '#c9d1d9';
+  ctx.fillStyle = '#ffc078';
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
   ctx.lineWidth = 1;
   for (let i = 0; i < 4; i++) {
@@ -142,7 +142,7 @@ function drawSpike(ctx: Ctx): void {
     ctx.fill();
     ctx.stroke();
   }
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.fillStyle = '#fff2ce';
   for (let i = 0; i < 4; i++) {
     const x = 2 + i * 7;
     ctx.fillRect(x + 3, 16, 1, 8);
@@ -211,31 +211,23 @@ function drawCoin(ctx: Ctx): void {
 }
 
 function drawGoal(ctx: Ctx): void {
-  ctx.clearRect(0, 0, 32, 96);
-  // pole
-  ctx.fillStyle = '#b9c2cc';
-  ctx.fillRect(13, 6, 6, 90);
-  ctx.fillStyle = '#e8eef4';
-  ctx.fillRect(13, 6, 2, 90);
-  // ball on top
-  circle(ctx, 16, 6, 4);
-  ctx.fillStyle = '#ffd166';
-  ctx.fill();
-  // flag
-  ctx.fillStyle = '#ef476f';
-  ctx.beginPath();
-  ctx.moveTo(19, 10);
-  ctx.lineTo(31, 18);
-  ctx.lineTo(19, 26);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#ff8ba5';
-  ctx.beginPath();
-  ctx.moveTo(19, 10);
-  ctx.lineTo(26, 14);
-  ctx.lineTo(19, 18);
-  ctx.closePath();
-  ctx.fill();
+  ctx.fillStyle = '#101e33';
+  ctx.fillRect(2, 86, 28, 10);
+  ctx.fillRect(7, 21, 7, 66);
+  ctx.fillRect(4, 11, 24, 19);
+  ctx.fillStyle = '#456f85';
+  ctx.fillRect(14, 25, 4, 61);
+  ctx.fillRect(3, 86, 26, 3);
+  ctx.fillStyle = '#acfbe5';
+  ctx.fillRect(7, 14, 18, 12);
+  ctx.fillRect(10, 7, 12, 3);
+  ctx.fillRect(13, 2, 6, 3);
+  ctx.fillStyle = '#173950';
+  ctx.fillRect(10, 18, 6, 3);
+  ctx.fillRect(15, 21, 3, 2);
+  ctx.fillRect(18, 16, 3, 5);
+  ctx.fillStyle = '#ffd49a';
+  for (let y = 40; y < 83; y += 13) ctx.fillRect(7, y, 5, 3);
 }
 
 function drawNpc(ctx: Ctx): void {
@@ -311,11 +303,11 @@ function drawWalker(ctx: Ctx): void {
 }
 
 function drawHero(ctx: Ctx): void {
-  const ink = '#241a12';
-  const body = '#f7a83c';
-  const bodyDark = '#d9842a';
-  const scarf = '#ef476f';
-  const shoe = '#2c2f3a';
+  const ink = '#111828';
+  const body = '#ffcb73';
+  const bodyDark = '#c47b50';
+  const scarf = '#e45b76';
+  const shoe = '#19243a';
 
   const drawFrame = (index: number) => {
     const ox = index * HERO_FRAME_SIZE;
@@ -377,11 +369,20 @@ function drawHero(ctx: Ctx): void {
     ctx.fill();
     ctx.fillRect(ox + 21, 18 + bob, 5, 3);
 
-    // eyes
-    ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 13, 12.5 + bob, 2.9);
+    // Helmet rim and visor retain a readable three-tone shape at native size.
+    ctx.fillStyle = '#fff0a3';
+    ctx.fillRect(ox + 11, 7 + bob, 9, 2);
+    ctx.fillStyle = '#1d3753';
+    rounded(ctx, ox + 9, 10 + bob, 15, 8, 2);
     ctx.fill();
-    circle(ctx, ox + 20, 12.5 + bob, 2.9);
+    ctx.fillStyle = '#527d90';
+    ctx.fillRect(ox + 10, 11 + bob, 12, 1);
+
+    // Visor lights
+    ctx.fillStyle = '#d1ffef';
+    circle(ctx, ox + 13, 13.5 + bob, 1.9);
+    ctx.fill();
+    circle(ctx, ox + 20, 13.5 + bob, 1.9);
     ctx.fill();
 
     if (hurt) {
@@ -396,7 +397,7 @@ function drawHero(ctx: Ctx): void {
         ctx.stroke();
       });
     } else {
-      ctx.fillStyle = ink;
+      ctx.fillStyle = '#448eaa';
       circle(ctx, ox + 14, 13.2 + bob, 1.3);
       ctx.fill();
       circle(ctx, ox + 21, 13.2 + bob, 1.3);
@@ -416,8 +417,8 @@ function drawHero(ctx: Ctx): void {
     }
 
     // outline
-    ctx.strokeStyle = 'rgba(36, 26, 18, 0.55)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.4;
     rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
     ctx.stroke();
 

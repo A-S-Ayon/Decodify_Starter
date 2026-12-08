@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME, SCENES } from '@/config/game';
+import { GAME, SCENES } from '@/config/game';
+import { resolveEnvironment } from '@/config/theme';
+import { createEnvironmentBackground } from '@/core/environmentArt';
 import { bus } from '@/core/EventBus';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
@@ -22,97 +24,92 @@ export class ResultScene extends Phaser.Scene {
     const next = nextLevel(data.levelId);
     const best = save.bestFor(data.levelId);
 
+    const environment = resolveEnvironment(level?.environment);
+    const accent = complete ? environment.accent : 0xffa5a5;
+    const accentCss = Phaser.Display.Color.IntegerToColor(accent).rgba;
+    createEnvironmentBackground(this, level?.environment ?? 'sun');
+    this.add.rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x080f21, 0.69).setOrigin(0);
+    this.add.rectangle(480, 261, 660, 438, 0x101c32, 0.97).setStrokeStyle(2, accent, 0.76);
+    this.add.rectangle(480, 42, 160, 4, accent);
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x10251c : 0x26141a, 0.92)
-      .setOrigin(0)
-      .setDepth(DEPTH.background);
-
-    this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
-        fontFamily: GAME.FONT,
-        fontSize: '54px',
-        fontStyle: 'bold',
-        color: complete ? '#b7f0c8' : '#ffb4b4',
-        stroke: '#0b1220',
-        strokeThickness: 8,
-      })
-      .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
-
-    this.add
-      .text(GAME.WIDTH / 2, 172, level?.name ?? data.levelId, {
-        fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#eaf3ff',
-      })
-      .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
-
-    const lines = complete
-      ? [
-          `Coins collected   ${data.coins}`,
-          `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
-        ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
-
-    this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(480, 76, `${data.levelId}  /  ${level?.name ?? ''}  /  ${environment.label}`, {
         fontFamily: GAME.MONO,
-        fontSize: '17px',
-        color: '#dbe7ff',
-        align: 'center',
-        lineSpacing: 8,
+        fontSize: '14px',
+        color: accentCss,
       })
-      .setOrigin(0.5, 0)
-      .setDepth(DEPTH.overlay);
-
+      .setOrigin(0.5);
+    this.add
+      .text(480, 133, complete ? (next ? 'Stage clear' : 'Circuit complete') : 'Game over', {
+        fontFamily: GAME.FONT,
+        fontSize: '59px',
+        fontStyle: 'bold',
+        color: '#f8fdff',
+      })
+      .setOrigin(0.5);
+    const stats = [
+      { label: 'COINS', value: data.coins },
+      { label: 'SCORE', value: data.score },
+      { label: 'LIVES', value: data.lives },
+    ];
+    stats.forEach(({ label, value }, i) => {
+      const x = 292 + 188 * i;
+      this.add.rectangle(x, 232, 166, 86, 0x1d304b).setStrokeStyle(1, accent, 0.28);
+      this.add
+        .text(x, 217, String(value), {
+          fontFamily: GAME.FONT,
+          fontSize: '32px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+        })
+        .setOrigin(0.5);
+      this.add
+        .text(x, 250, label, {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          color: accentCss,
+        })
+        .setOrigin(0.5);
+    });
     if (complete && best) {
       this.add
-        .text(
-          GAME.WIDTH / 2,
-          316,
-          `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
-          {
-            fontFamily: GAME.MONO,
-            fontSize: '13px',
-            color: '#9fb4cc',
-          },
-        )
-        .setOrigin(0.5)
-        .setDepth(DEPTH.overlay);
+        .text(480, 302, `STAGE BEST   ${best.coins} COINS   ·   ${best.score} PTS`, {
+          fontFamily: GAME.MONO,
+          fontSize: '13px',
+          color: '#b0c4dc',
+        })
+        .setOrigin(0.5);
     }
 
-    if (complete && next) {
-      new Button(this, GAME.WIDTH / 2, 392, `Next: ${next.name}`, {
-        primary: true,
-        onClick: () => this.startNext(next.id),
-      });
-      new Button(this, GAME.WIDTH / 2, 452, 'Retry this level', { onClick: () => this.retry() });
-    } else {
-      new Button(this, GAME.WIDTH / 2, 392, complete ? 'Back to level select' : 'Try again', {
-        primary: !complete,
-        onClick: () => (complete ? this.toSelect() : this.retry()),
-      });
-      new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
-    }
-
-    this.add
-      .text(
-        GAME.WIDTH / 2,
-        GAME.HEIGHT - 26,
-        complete && next
-          ? 'ENTER  next      R  retry      ESC  level select'
-          : 'ENTER / ESC  level select      R  retry',
-        { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
-      )
-      .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
-
-    this.input.keyboard?.on('keydown-ENTER', () => {
-      if (complete && next) this.startNext(next.id);
+    const confirm = () => {
+      if (!complete) this.retry();
+      else if (next) this.startNext(next.id);
       else this.toSelect();
-    });
+    };
+    new Button(
+      this,
+      480,
+      369,
+      !complete ? 'Retry stage' : next ? `Next: ${next.name}` : 'Level Select',
+      {
+        width: 324,
+        primary: true,
+        onClick: confirm,
+      },
+    );
+    if (!complete) {
+      new Button(this, 480, 429, 'Level Select', { width: 324, onClick: () => this.toSelect() });
+    } else {
+      new Button(this, 480, 429, 'Retry stage', { width: 324, onClick: () => this.retry() });
+    }
+    const enter = !complete ? 'Retry' : next ? 'Next' : 'Level Select';
+    this.add
+      .text(480, 508, `ENTER  ${enter}     R  Retry     ESC  Level Select`, {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#dae8f2',
+      })
+      .setOrigin(0.5);
+    this.input.keyboard?.on('keydown-ENTER', confirm);
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     this.input.keyboard?.on('keydown-R', () => this.retry());
   }
