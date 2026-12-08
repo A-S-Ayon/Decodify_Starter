@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type Phaser from 'phaser';
 import type { GameScene } from '../../src/scenes/GameScene';
-import type { World } from '../../src/levels/worlds';
 import type { LevelDef, RunResult } from '../../src/types';
 
 async function openLevelSelect(page: Page): Promise<void> {
@@ -21,7 +20,7 @@ async function waitForLevel(page: Page, id: string): Promise<void> {
   }, id);
 }
 
-async function startSignalYard(page: Page): Promise<void> {
+async function startFogboundRuins(page: Page): Promise<void> {
   await openLevelSelect(page);
   await page.keyboard.press('KeyU');
   await page.keyboard.press('Digit3');
@@ -31,13 +30,16 @@ async function startSignalYard(page: Page): Promise<void> {
 async function bridges(page: Page) {
   return page.evaluate(() => {
     const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
-    return scene.level.oneways.getChildren().map((object) => {
-      const rect = object as Phaser.GameObjects.Rectangle;
-      return {
-        enabled: (rect.body as Phaser.Physics.Arcade.StaticBody).enable,
-        opacity: rect.fillAlpha,
-      };
-    });
+    return scene.level.oneways
+      .getChildren()
+      .filter((object) => object.name === 'relay.bridge')
+      .map((object) => {
+        const rect = object as Phaser.GameObjects.Rectangle;
+        return {
+          enabled: (rect.body as Phaser.Physics.Arcade.StaticBody).enable,
+          opacity: rect.fillAlpha,
+        };
+      });
   });
 }
 
@@ -54,11 +56,11 @@ test('judge unlock, keyboard navigation, and pointer selection survive reopening
     .poll(() =>
       page.evaluate(() => JSON.parse(localStorage.getItem('decodify.save.v1') ?? 'null')?.unlocked),
     )
-    .toEqual(['1-1', '1-2', '1-3']);
+    .toEqual(['1-1', '1-2', '1-3', '1-4']);
 
   // U retains the selected card on the wrapped left edge.
   await page.keyboard.press('Enter');
-  await waitForLevel(page, '1-3');
+  await waitForLevel(page, '1-4');
 
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => window.__DECODIFY__?.scene.isActive('Pause'));
@@ -96,17 +98,10 @@ test('four cards fit inside the canvas without overlap', async ({ page }) => {
     const game = window.__DECODIFY__!;
     const scene = game.scene.getScene('LevelSelect') as Phaser.Scene & {
       cards: { level: LevelDef; frame: Phaser.GameObjects.Rectangle }[];
-      createCard(world: World, level: LevelDef, index: number, y: number): void;
     };
-    const levels = scene.cards.map(({ level }) => level);
-    levels.push({ ...levels[0], id: 'layout-fixture', name: 'Layout fixture' });
-
-    const start = scene.cards.length;
-    const world = { id: 1, name: 'Layout fixture', levels };
-    levels.forEach((level, index) => scene.createCard(world, level, index, 276));
     return {
       width: game.scale.width,
-      cards: scene.cards.slice(start).map(({ frame }) => {
+      cards: scene.cards.map(({ frame }) => {
         const x = frame.parentContainer.x;
         return { left: x - frame.width / 2, right: x + frame.width / 2 };
       }),
@@ -124,7 +119,7 @@ test('four cards fit inside the canvas without overlap', async ({ page }) => {
 test('relay bodies match the platform, activate once per pad, and reset on restart', async ({
   page,
 }) => {
-  await startSignalYard(page);
+  await startFogboundRuins(page);
   const inactive = await bridges(page);
   expect(inactive).toHaveLength(3);
   expect(inactive.every((bridge) => !bridge.enabled && bridge.opacity < 1)).toBe(true);
@@ -150,7 +145,8 @@ test('relay bodies match the platform, activate once per pad, and reset on resta
     .toEqual([{ enabled: true, opacity: 1 }, ...inactive.slice(1)]);
   const firstBridge = await page.evaluate(() => {
     const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
-    const body = scene.level.oneways.getChildren()[0].body as Phaser.Physics.Arcade.StaticBody;
+    const body = scene.level.oneways.getChildren().find((object) => object.name === 'relay.bridge')!
+      .body as Phaser.Physics.Arcade.StaticBody;
     return [body.left, body.top, body.width, body.height];
   });
   expect(firstBridge).toEqual([192, 480, 256, 8]);
@@ -182,14 +178,28 @@ test('relay bodies match the platform, activate once per pad, and reset on resta
     .poll(() => bridges(page))
     .toEqual([{ enabled: true, opacity: 1 }, { enabled: true, opacity: 1 }, inactive[2]]);
 
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    scene.player.body.reset(1040, 467);
+  });
+  await expect
+    .poll(() => bridges(page))
+    .toEqual([{ enabled: true, opacity: 1 }, inactive[1], { enabled: true, opacity: 1 }]);
+  expect(
+    await page.evaluate(() => {
+      const game = window.__DECODIFY__!;
+      return (game.scene.getScene('Game') as GameScene).activeCircuit;
+    }),
+  ).toBe('B');
+
   await page.keyboard.press('KeyR');
   await expect.poll(() => bridges(page)).toEqual(inactive);
 });
 
-test('Signal Yard is completable with ordinary movement and jumps', async ({ page }) => {
+test('Fogbound Ruins is completable with ordinary movement and jumps', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await startSignalYard(page);
+  await startFogboundRuins(page);
 
   // Use the real keyboard and Phaser steps with a fixed clock so a CI frame
   // delay cannot move the player several pixels past a jump's takeoff point.

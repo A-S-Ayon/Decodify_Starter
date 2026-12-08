@@ -12,7 +12,10 @@ export class TouchControls {
   private objects: Phaser.GameObjects.GameObject[] = [];
 
   constructor(private scene: Phaser.Scene) {
-    scene.input.addPointer(3);
+    // Phaser owns touch pointers for the entire game. The HUD can restart
+    // without allocating additional pointers for controls it already supports.
+    const missingPointers = 3 - scene.game.input.pointersTotal;
+    if (missingPointers > 0) scene.input.addPointer(missingPointers);
 
     this.makeButton(76, GAME.HEIGHT - 76, 38, '◀', 'left');
     this.makeButton(168, GAME.HEIGHT - 76, 38, '▶', 'right');

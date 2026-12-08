@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { environmentTexture } from '@/config/theme';
 import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -24,7 +25,8 @@ export class MovingPlatform extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
   constructor(scene: GameScene, x: number, y: number, options: MovingPlatformOptions = {}) {
-    super(scene, x, y, TEX.platform);
+    const environment = scene.levelDef.environment;
+    super(scene, x, y, environment ? environmentTexture(environment, 'moving') : TEX.platform);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setDepth(DEPTH.platforms);

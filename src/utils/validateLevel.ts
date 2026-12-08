@@ -1,3 +1,4 @@
+import { isEnvironment } from '../config/theme';
 import { EMPTY_CHARS, TILE_KINDS, kindForChar } from '../data/legend';
 import { readRelayBridge } from '../levels/relayBridge';
 import type { LevelDef, SpawnSpec, TileKind } from '../types';
@@ -49,6 +50,19 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
   }
   if (level.tileSize !== undefined && (!isFiniteNumber(level.tileSize) || level.tileSize <= 0)) {
     fail('`tileSize` must be a positive number when provided');
+  }
+
+  if (level.environment !== undefined && !isEnvironment(level.environment)) {
+    fail('`environment` must be sun, rain, fog, or ice');
+  }
+  if (
+    level.difficulty !== undefined &&
+    !['Easy', 'Medium', 'Hard', 'Very Hard'].includes(level.difficulty)
+  ) {
+    fail('`difficulty` must be Easy, Medium, Hard, or Very Hard');
+  }
+  if (level.objective !== undefined && typeof level.objective !== 'string') {
+    fail('`objective` must be a string');
   }
 
   // ---- map -------------------------------------------------------------
@@ -138,7 +152,7 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
         const bridge = readRelayBridge(object);
         if (!bridge) {
           fail(
-            `objects[${index}] (relay.pad) needs non-negative integer bridgeX/bridgeY and a positive integer bridgeLength`,
+            `objects[${index}] (relay.pad) needs non-negative integer bridgeX/bridgeY and a positive integer bridgeLength and optional circuit A or B`,
           );
         } else if (bridge.bridgeX + bridge.bridgeLength > width || bridge.bridgeY >= height) {
           fail(`objects[${index}] (relay.pad) bridge is outside the map`);

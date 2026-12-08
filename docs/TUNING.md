@@ -46,6 +46,10 @@ survive a reload. `0` clears the overrides and restores the defaults in code.
 > harmless, and useful for a workshop demo. Remove the key binding in
 > `GameScene.bindKeys()` if you do not want players finding it.
 
+Rain and ice multiply the ground acceleration and braking values from this
+panel. The panel shows the shared base values. Sun and fog apply 100% of the
+base, rain uses 90% acceleration and 75% braking, and ice uses 55% and 25%.
+
 ### The workflow that actually works
 
 1. Play the level with the panel open.

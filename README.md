@@ -1,8 +1,8 @@
-# Decodify: Decode December Online Preliminary Starter
+# Decodify: Circuit Breaker
 
-Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
-
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+An offline Phaser 3 and TypeScript puzzle-platformer for the Decode December
+Online Preliminary Hackathon. Power relay bridges, cross four weather-themed
+stages, and reach the exit with your run intact.
 
 ## Prerequisites and quickstart
 
@@ -19,36 +19,54 @@ On Windows PowerShell, if `npm` fails with a script execution policy error, run 
 
 The game must remain named **Decodify** across the title screen, browser tab (`index.html`), this README heading, and `package.json`. Change the levels, hero, story, mechanics, art, and audio, but keep the name so judging compares every team against the same baseline.
 
-## V1 Relay Bridge and Signal Yard
+## Version 2 stages
 
-Beat **1-2 The Toolkit** to unlock **1-3 Signal Yard**, or press **U** on Level
-Select to open it for judging. Step onto a dim relay pad to power its outlined
-bridge. A cyan pulse marks activation. Powered bridges support landing from
-above and let you jump up through them. Each pad powers its own bridge until
-you restart the level or lose a life and respawn.
+| Stage | Environment | Difficulty | Route |
+| :--- | :--- | :--- | :--- |
+| 1-1 Sunlit Meadows | Sun | Easy | Power your first bridge, learn the held jump, and pass the patrol. |
+| 1-2 Storm Circuit | Rain | Medium | Allow extra room to stop, then cross the spillway using the spring or moving lift. |
+| 1-3 Fogbound Ruins | Fog | Hard | Start with the original independent relay, route A then B from stable landings, and look for the elevated coin cache. |
+| 1-4 Frozen Overload | Ice | Very Hard | Build speed on the ice, route A and B, and clear the raised crossings and final spikes. |
 
-Signal Yard starts with a walk across a powered bridge, then asks you to hold
-Jump onto a raised bridge. A small ledge below the second crossing lets you
-jump back to the launch platform. The final crossing asks for separate jumps
-onto and off the bridge, followed by a spike jump to the exit.
+Press **U** on Level Select to unlock every stage for judging. Normal play
+unlocks the next stage at its predecessor's exit. Existing saves keep their
+level IDs, unlocks, and best scores.
 
-- [RelayPad.ts](src/entities/RelayPad.ts), [content/index.ts](src/content/index.ts),
-  and [Registry.ts](src/core/Registry.ts) register the entity and its feedback.
-  [GameScene.ts](src/scenes/GameScene.ts) handles player contact and
-  [LevelManager.ts](src/systems/LevelManager.ts) supplies one-way collision.
-- [Signal Yard](src/levels/world1/1-3.json) is listed in
-  [worlds.ts](src/levels/worlds.ts). [relayBridge.ts](src/levels/relayBridge.ts)
-  and [validateLevel.ts](src/utils/validateLevel.ts) check bridge coordinates.
-- [LevelSelectScene.ts](src/scenes/LevelSelectScene.ts) fits four cards on a
-  row and refreshes lock badges when a judge presses U. The
-  [unit](tests/unit/relayLevel.test.ts) and [browser](tests/e2e/relay.spec.ts)
-  tests cover level data, relay physics, and menu flow.
+### Movement and relays
 
-Relay visuals are drawn with Phaser shapes. Signal Yard uses the starter
-dusk theme and spike art. V1 gameplay works offline without an AI gateway.
+| Environment | Ground acceleration | Ground braking |
+| :--- | ---: | ---: |
+| Sun and Fog | 100% | 100% |
+| Rain | 90% | 75% |
+| Ice | 55% | 25% |
 
-**Future work:** A fourth level, weather-themed stages, and more involved
-relay routing are planned for later versions.
+These multipliers apply to the live tuning values. Each stage applies its own
+profile on entry. Jump height, air steering, and spring behavior use the
+starter settings.
+
+Step onto a marked pad to power its bridge. An outline marks a bridge without
+collision. A powered deck has a solid fill and tread marks and supports a
+landing from above. The original pads latch independently. Named pads route
+power to every bridge in their circuit. Selecting A or B turns off the other
+named circuit, and the HUD shows the choice. Switches sit on permanent ground.
+A restart or respawn clears power for the new attempt.
+
+### Visual and interface changes
+
+The title, stage cards, HUD, and result screens share a circuit-themed layout.
+The stage cards show a drawn preview, environment, difficulty, lock, and best
+score. Stage artwork uses generated pixel-style scenery, layered parallax,
+environment-specific terrain and platforms, and lightweight animated weather.
+Fog draws behind the player, landings and hazards.
+
+[Environment and traction definitions](src/config/theme.ts) ·
+[Scenery and weather renderer](src/core/environmentArt.ts) ·
+[Level and circuit authoring format](docs/LEVEL_FORMAT.md)
+
+All V2 artwork is original procedural Canvas or Phaser drawing. The game
+retains the starter's 32×32, eight-frame player sheet and collision box.
+Gameplay runs offline. Audio, the pause-menu redesign, and optional AI are
+outside this release.
 
 ## Controls
 
@@ -56,8 +74,9 @@ relay routing are planned for later versions.
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
 | Jump | `Space`, `W`, `Z`, or Up |
-| Pause | `Esc` or `P` |
+| Pause / resume | `Esc`, `P`, or the on-screen pause button when playing |
 | Restart level | `R` |
+| Start / advance / retry after game over | `Enter` or the primary on-screen action |
 | Navigate Level Select | Left / Right or `A` / `D` |
 | Play selected level | `Enter`, `Space`, or click the card |
 | Quick select | `1`–`9` on Level Select |
@@ -89,8 +108,8 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
-- **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
+- **Four playable stages** plus `_template.json` for authoring.
+- **Procedural canvas art** in `src/core/textures.ts` and `src/core/environmentArt.ts`, plus ready-to-load PNG examples in `public/assets/`.
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
 - **Unit and E2E tests** via Vitest and Playwright (`tests/`).

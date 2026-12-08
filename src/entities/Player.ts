@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
+import { resolveEnvironment } from '@/config/theme';
+import type { EnvironmentType } from '@/types';
 import { TUNING } from '@/config/physics';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
@@ -32,6 +34,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   readonly spec: PlayerSpec;
   dead = false;
+  private movement = resolveEnvironment().movement;
 
   private coyote = 0;
   private buffer = 0;
@@ -51,6 +54,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.setOffset(spec.body.offsetX, spec.body.offsetY);
     this.body.setCollideWorldBounds(false);
     this.play(PLAYER_ANIM.idle);
+  }
+
+  setEnvironment(environment?: EnvironmentType): void {
+    this.movement = resolveEnvironment(environment).movement;
   }
 
   /** Facing direction: 1 = right, -1 = left. */
@@ -79,7 +86,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // --- horizontal movement -------------------------------------------
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const target = dir * TUNING.maxRun;
-    const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
+    const accel = onGround
+      ? dir !== 0
+        ? TUNING.runAccel * this.movement.acceleration
+        : TUNING.runDecel * this.movement.braking
+      : TUNING.airAccel;
     this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
 
     if (dir !== 0) {

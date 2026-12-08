@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { resolveEnvironment } from '@/config/theme';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
@@ -16,6 +17,7 @@ export class HudScene extends Phaser.Scene {
   private coinsText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
+  private toastExpiry?: Phaser.Time.TimerEvent;
   private toast!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
@@ -29,52 +31,82 @@ export class HudScene extends Phaser.Scene {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     const level = getLevel(this.levelId);
 
-    this.add
-      .rectangle(0, 0, GAME.WIDTH, 54, 0x0b1220, 0.5)
-      .setOrigin(0)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.hud - 1);
-
-    this.add.image(30, 27, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
-
+    const environment = resolveEnvironment(level?.environment);
+    const accent = Phaser.Display.Color.IntegerToColor(environment.accent).rgba;
+    this.add.rectangle(0, 0, GAME.WIDTH, 58, 0x0c162a, 0.97).setOrigin(0);
+    this.add.rectangle(0, 57, GAME.WIDTH, 1, environment.accent, 0.62).setOrigin(0);
+    this.add.image(26, 27, TEX.coin).setScale(0.8);
     this.coinsText = this.add
-      .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ffe9a8' })
-      .setOrigin(0, 0.5)
-      .setDepth(DEPTH.hud);
-
-    this.scoreText = this.add
-      .text(136, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
-      .setOrigin(0, 0.5)
-      .setDepth(DEPTH.hud);
-
-    this.add
-      .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
-        fontFamily: GAME.FONT,
-        fontSize: '17px',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5, 0)
-      .setDepth(DEPTH.hud)
-      .setShadow(0, 2, '#00000088', 3);
-
-    this.livesText = this.add
-      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
-      .setOrigin(1, 0.5)
-      .setDepth(DEPTH.hud);
-
-    this.add
-      .text(GAME.WIDTH - 24, 27, '❚❚', {
+      .text(44, 27, '', {
         fontFamily: GAME.MONO,
         fontSize: '16px',
+        color: '#ffe5a1',
+      })
+      .setOrigin(0, 0.5);
+    this.scoreText = this.add
+      .text(97, 27, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: '#dbe7ff',
+      })
+      .setOrigin(0, 0.5);
+
+    this.add
+      .text(480, 23, `${this.levelId}  ·  ${level?.name ?? ''}`, {
+        fontFamily: GAME.FONT,
+        fontSize: '20px',
+        fontStyle: 'bold',
         color: '#ffffff',
       })
-      .setOrigin(0.5)
-      .setDepth(DEPTH.hud)
+      .setOrigin(0.5);
+    this.add
+      .text(
+        480,
+        44,
+        `${environment.symbol} ${environment.label.toUpperCase()}  /  ${level?.objective ?? 'Reach the exit'}`,
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '11px',
+          color: accent,
+        },
+      )
+      .setOrigin(0.5);
+
+    const hasCircuit = level?.objects?.some((spec) => spec.type === 'relay.pad' && spec.circuit);
+    if (hasCircuit) {
+      const circuit = this.add
+        .text(752, 28, 'CIRCUIT OFF', {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          color: accent,
+          backgroundColor: '#1a2c46',
+          padding: { x: 7, y: 5 },
+        })
+        .setOrigin(0.5);
+      this.unsubscribers.push(
+        bus.on('circuit:changed', ({ circuit: active }) => {
+          circuit.setText(`CIRCUIT ${active} ON`);
+          this.showToast(`Circuit ${active} powered`);
+        }),
+      );
+    }
+    this.livesText = this.add
+      .text(GAME.WIDTH - 64, 27, '', {
+        fontFamily: GAME.FONT,
+        fontSize: '20px',
+        color: '#ffadb0',
+      })
+      .setOrigin(1, 0.5);
+    this.add
+      .rectangle(928, 29, 40, 36, 0x1a2c46)
+      .setStrokeStyle(1, environment.accent, 0.7)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
+    this.add.rectangle(923, 29, 3, 14, 0xf0fbff);
+    this.add.rectangle(933, 29, 3, 14, 0xf0fbff);
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, 92, '', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#ffffff',
@@ -107,6 +139,7 @@ export class HudScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       this.unsubscribers.forEach((off) => off());
       this.unsubscribers = [];
+      this.toastExpiry = undefined;
       this.touch?.destroy();
       this.touch = undefined;
     });
@@ -121,6 +154,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   private showToast(text: string): void {
+    this.toastExpiry?.remove();
     this.tweens.killTweensOf(this.toast);
     this.toast.setText(text).setAlpha(0);
 
@@ -129,7 +163,7 @@ export class HudScene extends Phaser.Scene {
       alpha: 1,
       duration: 180,
       onComplete: () => {
-        this.time.delayedCall(4200, () => {
+        this.toastExpiry = this.time.delayedCall(3000, () => {
           this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
         });
       },
