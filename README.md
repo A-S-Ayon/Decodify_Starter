@@ -19,6 +19,37 @@ On Windows PowerShell, if `npm` fails with a script execution policy error, run 
 
 The game must remain named **Decodify** across the title screen, browser tab (`index.html`), this README heading, and `package.json`. Change the levels, hero, story, mechanics, art, and audio, but keep the name so judging compares every team against the same baseline.
 
+## V1 Relay Bridge and Signal Yard
+
+Beat **1-2 The Toolkit** to unlock **1-3 Signal Yard**, or press **U** on Level
+Select to open it for judging. Step onto a dim relay pad to power its outlined
+bridge. A cyan pulse marks activation. Powered bridges support landing from
+above and let you jump up through them. Each pad powers its own bridge until
+you restart the level or lose a life and respawn.
+
+Signal Yard starts with a walk across a powered bridge, then asks you to hold
+Jump onto a raised bridge. A small ledge below the second crossing lets you
+jump back to the launch platform. The final crossing asks for separate jumps
+onto and off the bridge, followed by a spike jump to the exit.
+
+- [RelayPad.ts](src/entities/RelayPad.ts), [content/index.ts](src/content/index.ts),
+  and [Registry.ts](src/core/Registry.ts) register the entity and its feedback.
+  [GameScene.ts](src/scenes/GameScene.ts) handles player contact and
+  [LevelManager.ts](src/systems/LevelManager.ts) supplies one-way collision.
+- [Signal Yard](src/levels/world1/1-3.json) is listed in
+  [worlds.ts](src/levels/worlds.ts). [relayBridge.ts](src/levels/relayBridge.ts)
+  and [validateLevel.ts](src/utils/validateLevel.ts) check bridge coordinates.
+- [LevelSelectScene.ts](src/scenes/LevelSelectScene.ts) fits four cards on a
+  row and refreshes lock badges when a judge presses U. The
+  [unit](tests/unit/relayLevel.test.ts) and [browser](tests/e2e/relay.spec.ts)
+  tests cover level data, relay physics, and menu flow.
+
+Relay visuals are drawn with Phaser shapes. Signal Yard uses the starter
+dusk theme and spike art. V1 gameplay works offline without an AI gateway.
+
+**Future work:** A fourth level, weather-themed stages, and more involved
+relay routing are planned for later versions.
+
 ## Controls
 
 | Action | Keys |
@@ -27,6 +58,10 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Jump | `Space`, `W`, `Z`, or Up |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
+| Navigate Level Select | Left / Right or `A` / `D` |
+| Play selected level | `Enter`, `Space`, or click the card |
+| Quick select | `1`–`9` on Level Select |
+| Quit to Level Select | `Q` from Pause |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |

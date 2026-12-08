@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { getLevel, nextLevel, WORLDS } from '@/levels/worlds';
+import { validateLevel } from '@/utils/validateLevel';
+
+describe('Signal Yard level data', () => {
+  const level = getLevel('1-3')!;
+
+  it('registers Signal Yard after The Toolkit with three valid relays and one exit', () => {
+    expect(WORLDS[0].levels.map(({ id }) => id)).toEqual(['1-1', '1-2', '1-3']);
+    expect(nextLevel('1-2')).toBe(level);
+    expect(level.name).toBe('Signal Yard');
+    expect(level.objects?.filter(({ type }) => type === 'relay.pad')).toHaveLength(3);
+    expect(level.objects?.filter(({ type }) => type === 'goal')).toHaveLength(1);
+    expect(validateLevel(level)).toEqual({ errors: [], warnings: [] });
+  });
+
+  it.each([
+    [{ bridgeX: -1 }, 'needs non-negative integer'],
+    [{ bridgeY: 1.5 }, 'needs non-negative integer'],
+    [{ bridgeLength: 0 }, 'needs non-negative integer'],
+    [{ bridgeLength: '8' }, 'needs non-negative integer'],
+    [{ bridgeLength: 58 }, 'outside the map'],
+    [{ bridgeY: 19 }, 'outside the map'],
+  ])('rejects an invalid bridge spec %j', (overrides, error) => {
+    const objects = level.objects!.map((object, index) =>
+      index === 0 ? { ...object, ...overrides } : object,
+    );
+    expect(validateLevel({ ...level, objects }).errors).toEqual([expect.stringContaining(error)]);
+  });
+});

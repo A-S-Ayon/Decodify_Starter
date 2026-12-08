@@ -3,6 +3,8 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { RelayPad } from '@/entities/RelayPad';
+import { readRelayBridge } from '@/levels/relayBridge';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -46,6 +48,19 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+registerEntity('relay.pad', (scene, spec) => {
+  const bridge = readRelayBridge(spec);
+  if (
+    !bridge ||
+    bridge.bridgeX + bridge.bridgeLength > scene.level.widthTiles ||
+    bridge.bridgeY >= scene.level.heightTiles
+  ) {
+    console.warn('[relay.pad] Invalid bridge coordinates or length.');
+    return null;
+  }
+  return new RelayPad(scene, spec.x, spec.y, bridge);
+});
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).
