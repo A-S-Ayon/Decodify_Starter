@@ -180,6 +180,17 @@ turns off the other named circuit. Unnamed bridges keep their own power.
 Place the A and B pads on permanent floors. Give the player safe footing
 and either a forward route or a return path whenever they reroute power.
 
+### Mystery Energy Blocks
+
+```json
+{ "type": "block.mystery", "x": 12, "y": 9, "reward": "coin" }
+```
+
+Use one empty tile at integer coordinates. `"coin"` gives one coin and its
+usual points. `"score"` gives 100 points. The block is solid and releases
+its reward on an upward hit from underneath. A used block stays solid until
+restart.
+
 ### Where an object sits
 
 Most objects are centred on their tile. Two useful exceptions:

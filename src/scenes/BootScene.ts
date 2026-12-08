@@ -5,6 +5,7 @@ import { registerAnimations } from '@/core/animations';
 import { createEnvironmentBackground, createEnvironmentTextures } from '@/core/environmentArt';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
+import { audio } from '@/systems/AudioManager';
 import { save } from '@/systems/SaveManager';
 
 /**
@@ -20,6 +21,7 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     loadTuningOverrides();
+    audio.attach(this.game);
     createGameTextures(this);
     createEnvironmentTextures(this);
     this.scene.start(SCENES.PRELOAD);
@@ -39,6 +41,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    audio.preload(this);
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
     // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {
@@ -82,6 +85,7 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     createEnvironmentBackground(this, 'sun');
+    audio.playMusic('menu');
 
     const centerX = 287;
     this.resetArmed = false;
@@ -181,6 +185,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private play(): void {
+    audio.begin();
+    audio.playSfx('confirm');
     this.scene.start(SCENES.LEVEL_SELECT);
   }
 

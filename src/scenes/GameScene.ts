@@ -9,6 +9,8 @@ import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
+import type { MysteryBlock } from '@/entities/MysteryBlock';
+import { audio } from '@/systems/AudioManager';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
@@ -30,6 +32,7 @@ export interface WorldGroups {
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
   relays: Phaser.Physics.Arcade.StaticGroup;
+  mysteries: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -77,6 +80,8 @@ export class GameScene extends Phaser.Scene {
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
+    audio.stopEffects('confirm');
+    audio.playMusic(def.environment ?? 'sun', def.environment);
 
     this.physics.world.gravity.y = TUNING.gravity;
 
@@ -93,6 +98,7 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       relays: this.physics.add.staticGroup(),
+      mysteries: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
     };
 
@@ -138,6 +144,7 @@ export class GameScene extends Phaser.Scene {
 
     const grounded = this.player.body.blocked.down;
     if (grounded && !this.grounded) {
+      audio.playSfx('land');
       this.burst(
         this.player.x,
         this.player.body.bottom,
@@ -166,6 +173,22 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+
+    this.physics.add.collider(this.player, this.groups.mysteries, (_p, block) => {
+      const mystery = block as MysteryBlock;
+      const body = this.player.body;
+      // Resolve the contact as a solid first. Only a hit from below pays out.
+      if (
+        this.finished ||
+        this.dying ||
+        !body.blocked.up ||
+        body.prev.y < mystery.body.bottom - 1 ||
+        Math.abs(body.top - mystery.body.bottom) > 1
+      ) {
+        return;
+      }
+      this.rewardMystery(mystery);
+    });
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
@@ -215,8 +238,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private bindKeys(): void {
-    this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
-    this.input.keyboard?.on('keydown-P', () => this.pauseGame());
+    const pause = (event: KeyboardEvent) => {
+      if (!event.repeat) this.pauseGame();
+    };
+    this.input.keyboard?.on('keydown-ESC', pause);
+    this.input.keyboard?.on('keydown-P', pause);
     this.input.keyboard?.on('keydown-R', () => {
       if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
     });
@@ -228,8 +254,34 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------- interaction */
 
+  private rewardMystery(block: MysteryBlock): void {
+    const reward = block.release();
+    if (!reward) return;
+    if (reward === 'coin') gameState.addCoin();
+    else gameState.addScore(100);
+    audio.playSfx('mystery');
+    const label = this.add
+      .text(block.x, block.y - 26, reward === 'coin' ? '+1 coin' : '+100', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#d8ffef',
+        stroke: '#182637',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.effects);
+    this.tweens.add({
+      targets: label,
+      y: label.y - 18,
+      alpha: 0,
+      duration: 610,
+      onComplete: () => label.destroy(),
+    });
+  }
+
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
+    audio.playSfx('coin');
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
@@ -242,6 +294,7 @@ export class GameScene extends Phaser.Scene {
 
     if (stomping) {
       enemy.kill();
+      audio.playSfx('stomp');
       player.bounce();
       gameState.addScore(enemy.points);
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
@@ -250,6 +303,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (!player.hurt(enemy.x, this.time.now)) return;
+    audio.playSfx('hurt');
     this.burst(player.x, player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
   }
@@ -259,6 +313,7 @@ export class GameScene extends Phaser.Scene {
     // Only launch when not already travelling upward: avoids re-triggering.
     if (player.body.velocity.y < -50 || !spring.canTrigger()) return;
     spring.trigger();
+    audio.playSfx('spring');
     player.springBounce();
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
   }
@@ -270,6 +325,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    audio.playSfx('death');
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.004);
 
@@ -290,6 +346,8 @@ export class GameScene extends Phaser.Scene {
 
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
+    this.level.goal?.raiseFlag();
+    audio.playSfx('victory');
 
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
@@ -313,6 +371,10 @@ export class GameScene extends Phaser.Scene {
 
   private finishRun(outcome: RunResult['outcome']): void {
     if (this.finished && outcome === 'gameover') return;
+    if (outcome === 'gameover') {
+      audio.stopEffects();
+      audio.playSfx('gameover');
+    }
     this.finished = true;
 
     const result: RunResult = {
@@ -327,8 +389,10 @@ export class GameScene extends Phaser.Scene {
     this.scene.start(SCENES.RESULT, result);
   }
 
-  private pauseGame(): void {
-    if (this.finished || this.dying) return;
+  pauseGame(): void {
+    if (this.finished || this.dying || !this.scene.isActive() || this.scene.isActive(SCENES.PAUSE))
+      return;
+    this.scene.pause(SCENES.HUD);
     this.scene.pause();
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelDef.id });
   }

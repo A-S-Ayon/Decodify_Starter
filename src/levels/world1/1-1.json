@@ -15,7 +15,7 @@
     "S": "spring",
     "^": "spike"
   },
-  "hint": "Step on the marked relay pad to power the bridge.",
+  "hint": "Step on the relay pad to power the bridge. Jump up into ? blocks for a reward.",
   "map": [
     ".............................................",
     ".............................................",
@@ -38,6 +38,12 @@
     "########.......##########...#################"
   ],
   "objects": [
+    {
+      "type": "block.mystery",
+      "x": 31,
+      "y": 12,
+      "reward": "coin"
+    },
     {
       "type": "relay.pad",
       "x": 5,

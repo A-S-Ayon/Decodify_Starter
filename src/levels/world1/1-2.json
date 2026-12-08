@@ -39,6 +39,12 @@
   ],
   "objects": [
     {
+      "type": "block.mystery",
+      "x": 4,
+      "y": 12,
+      "reward": "score"
+    },
+    {
       "type": "relay.pad",
       "x": 6,
       "y": 14,

@@ -65,8 +65,27 @@ Fog draws behind the player, landings and hazards.
 
 All V2 artwork is original procedural Canvas or Phaser drawing. The game
 retains the starter's 32×32, eight-frame player sheet and collision box.
-Gameplay runs offline. Audio, the pause-menu redesign, and optional AI are
-outside this release.
+Gameplay runs offline.
+
+## Version 3 gameplay and audio
+
+- Hit a **Mystery Energy Block** from underneath in Sunlit Meadows or Storm
+  Circuit to earn a coin or 100 points. Each block pays out once per attempt.
+  Restarting the stage resets the block.
+- The existing exit raises its signal pennant before the Result screen. Stage
+  completion and saved unlocks still use the same exit.
+- The pause panel freezes gameplay and the HUD. It includes Resume, Restart
+  Level, Level Select, master mute, and separate Music and Effects controls.
+  Defaults are sound on, 30% music, and 70% effects. Preferences survive page
+  refresh when local storage is available.
+
+`public/music/` is reserved for the supplied files. This revision contains
+zero audio tracks, effects, or ambience, so the audio manifest has no
+assignments and the game plays silently. The [audio inventory and cue map](docs/AUDIO_ASSETS.md)
+records the current state and how to add verified assets. The Phaser
+[AudioManager](src/systems/AudioManager.ts) handles gesture unlock, track and
+ambience lifecycle, and volume. [AudioSettings](src/systems/AudioSettings.ts)
+stores the independent audio preferences.
 
 ## Controls
 
@@ -81,11 +100,13 @@ outside this release.
 | Play selected level | `Enter`, `Space`, or click the card |
 | Quick select | `1`–`9` on Level Select |
 | Quit to Level Select | `Q` from Pause |
+| Toggle mute | `M` from Pause or the on-screen toggle |
+| Adjust music / effects | Select the volume bar or use the adjacent buttons in Pause |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically.
 
 ## Hackathon rules and judging
 
@@ -134,7 +155,7 @@ src/
   utils/                  math, level validation
 public/
   assets/                 custom character PNGs
-  audio/                  optional sound files (Challenge 11)
+  music/                  reserved for supplied audio media
 scripts/
   validate-levels.ts      level JSON validator
   verify-submission.ts    one-command pre-submission check (npm run check)
@@ -152,7 +173,7 @@ docs/                     CHALLENGES.md, CHARACTERS.md, AI.md, EXTENDING.md, LEV
 | Add an enemy | Copy `Walker`, change `tick()`, register in `src/content/index.ts` |
 | Add a level | Copy `_template.json`, import and add it in `src/levels/worlds.ts` |
 | Change physics feel | Press `~` and tune live, then copy values into `src/config/physics.ts` |
-| Add sound | Follow [CHALLENGES.md](docs/CHALLENGES.md#challenge-11--give-it-a-voice) |
+| Add sound | See the [audio inventory and cue map](docs/AUDIO_ASSETS.md) |
 | Add runtime AI (Bonus) | Follow [docs/AI.md](docs/AI.md) |
 
 ## Scripts and submission check

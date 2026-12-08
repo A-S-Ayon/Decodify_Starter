@@ -139,7 +139,7 @@ test.describe('touch HUD', () => {
     });
     await tap(928, 29);
     await page.waitForFunction(() => window.__DECODIFY__?.scene.isActive('Pause'));
-    await tap(480, 292);
+    await tap(300, 292);
     await page.waitForFunction(
       () =>
         window.__DECODIFY__?.scene.isActive('Game') &&
