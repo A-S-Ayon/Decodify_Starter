@@ -2,6 +2,8 @@ import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
+import { MysteryBlock } from '@/entities/MysteryBlock';
+import { isMysteryReward } from '@/levels/mysteryReward';
 import { Npc } from '@/entities/Npc';
 import { RelayPad } from '@/entities/RelayPad';
 import { readRelayBridge } from '@/levels/relayBridge';
@@ -49,6 +51,10 @@ registerEntity('npc.keeper', (scene, spec) => {
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
 
+registerEntity('block.mystery', (scene, spec) =>
+  isMysteryReward(spec.reward) ? new MysteryBlock(scene, spec.x, spec.y, spec.reward) : null,
+);
+
 registerEntity('relay.pad', (scene, spec) => {
   const bridge = readRelayBridge(spec);
   if (
@@ -75,7 +81,9 @@ registerEntity('relay.pad', (scene, spec) => {
 /**
  * A second NPC type. Copy this pattern for your own characters.
  *
- *   import { Npc } from '@/entities/Npc';
+ *   import { MysteryBlock } from '@/entities/MysteryBlock';
+import { isMysteryReward } from '@/levels/mysteryReward';
+import { Npc } from '@/entities/Npc';
  *
  *   registerEntity('npc.smith', (scene, spec) =>
  *     new Npc(scene, spec.x, spec.y, {

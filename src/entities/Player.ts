@@ -3,6 +3,7 @@ import { DEPTH } from '@/config/game';
 import { resolveEnvironment } from '@/config/theme';
 import type { EnvironmentType } from '@/types';
 import { TUNING } from '@/config/physics';
+import { audio } from '@/systems/AudioManager';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
 import type { PlayerSpec } from '@/content/player';
@@ -104,10 +105,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.buffer > 0) {
       if (this.coyote > 0) {
         this.body.setVelocityY(-TUNING.jumpVelocity);
+        audio.playSfx('jump');
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
       } else if (this.tryAirJump()) {
+        audio.playSfx('jump');
         this.buffer = 0;
         this.jumpCutDone = false;
       }

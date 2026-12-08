@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { audio } from '@/systems/AudioManager';
 import { bus } from '@/core/EventBus';
 import type { Circuit } from '@/types';
 import type { RelayBridgeSpec } from '@/levels/relayBridge';
@@ -95,6 +96,8 @@ export class RelayPad extends Phaser.GameObjects.Rectangle {
       this.setPowered(true);
       bus.emit('toast', { text: 'Bridge powered' });
     }
+
+    audio.playSfx(this.circuit ? 'circuit' : 'relay');
 
     const pulse = this.scene.add
       .circle(this.x, this.y, 14)

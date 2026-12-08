@@ -1,3 +1,4 @@
+import type { GameScene } from './GameScene';
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { resolveEnvironment } from '@/config/theme';
@@ -171,8 +172,6 @@ export class HudScene extends Phaser.Scene {
   }
 
   private pauseGame(): void {
-    if (this.scene.isPaused(SCENES.GAME)) return;
-    this.scene.pause(SCENES.GAME);
-    this.scene.launch(SCENES.PAUSE, { levelId: this.levelId });
+    (this.scene.get(SCENES.GAME) as GameScene).pauseGame();
   }
 }

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveEnvironment } from '@/config/theme';
 import { createEnvironmentBackground } from '@/core/environmentArt';
+import { audio } from '@/systems/AudioManager';
 import { bus } from '@/core/EventBus';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
@@ -20,6 +21,8 @@ export class ResultScene extends Phaser.Scene {
   create(data: RunResult): void {
     this.result = data;
     const complete = data.outcome === 'complete';
+    audio.stopEffects(complete ? 'victory' : 'gameover');
+    audio.playMusic(data.outcome);
     const level = getLevel(data.levelId);
     const next = nextLevel(data.levelId);
     const best = save.bestFor(data.levelId);
@@ -115,16 +118,19 @@ export class ResultScene extends Phaser.Scene {
   }
 
   private startNext(levelId: string): void {
+    audio.playSfx('confirm');
     gameState.startLevel(levelId);
     this.scene.start(SCENES.GAME, { levelId });
   }
 
   private retry(): void {
+    audio.playSfx('confirm');
     gameState.startRun(this.result.levelId);
     this.scene.start(SCENES.GAME, { levelId: this.result.levelId });
   }
 
   private toSelect(): void {
+    audio.playSfx('back');
     bus.emit('toast', { text: '' });
     gameState.reset();
     this.scene.start(SCENES.LEVEL_SELECT);

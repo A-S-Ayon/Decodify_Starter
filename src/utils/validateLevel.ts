@@ -1,3 +1,4 @@
+import { isMysteryReward } from '../levels/mysteryReward';
 import { isEnvironment } from '../config/theme';
 import { EMPTY_CHARS, TILE_KINDS, kindForChar } from '../data/legend';
 import { readRelayBridge } from '../levels/relayBridge';
@@ -147,6 +148,23 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
       }
       if (object.x < 0 || object.y < 0 || object.x >= width || object.y >= height) {
         warn(`objects[${index}] (${object.type}) is outside the map`);
+      }
+      if (object.type === 'block.mystery') {
+        const tag = `objects[${index}] (block.mystery)`;
+        if (!isMysteryReward(object.reward)) fail(`${tag} reward must be coin or score`);
+        const { x, y } = object;
+        if (
+          !Number.isInteger(x) ||
+          !Number.isInteger(y) ||
+          x < 0 ||
+          x >= width ||
+          y < 0 ||
+          y >= height
+        ) {
+          fail(`${tag} must occupy one tile inside the map`);
+        } else if (kindForChar(level as LevelDef, rows[y][x]) !== null) {
+          fail(`${tag} must occupy an empty tile`);
+        }
       }
       if (object.type === 'relay.pad') {
         const bridge = readRelayBridge(object);

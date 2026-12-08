@@ -3,6 +3,7 @@ import { GAME, SCENES } from '@/config/game';
 import { resolveEnvironment } from '@/config/theme';
 import { createEnvironmentBackground, previewTexture } from '@/core/environmentArt';
 import { allLevels, WORLDS, type World } from '@/levels/worlds';
+import { audio } from '@/systems/AudioManager';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
@@ -28,6 +29,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    audio.playMusic('menu');
     // The global movement input prevents browser defaults for these keys
     // before Phaser's keyboard plugin sees them.
     window.addEventListener('keydown', this.onNavigationKey);
@@ -81,7 +83,10 @@ export class LevelSelectScene extends Phaser.Scene {
       save.unlockAll(allLevels().map((level) => level.id));
       this.refreshUnlocks();
     });
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
+    this.input.keyboard?.on('keydown-ESC', () => {
+      audio.playSfx('back');
+      this.scene.start(SCENES.TITLE);
+    });
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       const match = /^Digit([1-9])$/.exec(event.code);
       if (!match) return;
@@ -201,7 +206,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private select(index: number): void {
     if (this.cards.length === 0) return;
-    this.selected = (index + this.cards.length) % this.cards.length;
+    const selected = (index + this.cards.length) % this.cards.length;
+    if (selected !== this.selected) audio.playSfx('select');
+    this.selected = selected;
     this.cards.forEach((card, i) => {
       const active = i === this.selected;
       card.frame.setStrokeStyle(active ? 3 : 2, active ? 0xe7fff6 : card.accent, active ? 1 : 0.52);
@@ -218,10 +225,12 @@ export class LevelSelectScene extends Phaser.Scene {
     if (!card) return;
 
     if (!save.isUnlocked(card.level.id)) {
+      audio.playSfx('locked');
       this.cameras.main.shake(120, 0.004);
       return;
     }
 
+    audio.playSfx('confirm');
     gameState.startRun(card.level.id);
     this.scene.start(SCENES.GAME, { levelId: card.level.id });
   }
