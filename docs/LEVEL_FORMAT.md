@@ -155,6 +155,19 @@ Example with options:
 { "type": "platform.moving", "x": 23, "y": 13, "dx": 5, "dy": 0, "speed": 90 }
 ```
 
+### Relay bridge
+
+```json
+{ "type": "relay.pad", "x": 12, "y": 14, "bridgeX": 17, "bridgeY": 12, "bridgeLength": 4 }
+```
+
+Place the pad in an empty tile directly above a floor. The bridge starts at
+the upper-left corner of tile `(bridgeX, bridgeY)` and extends right for
+`bridgeLength` tiles. Use non-negative integer bridge coordinates and a
+positive integer length that keeps the whole bridge within the map. Leave
+those tiles empty so the outline is visible and the approach is clear. Each
+pad powers its own bridge for the current attempt.
+
 ### Where an object sits
 
 Most objects are centred on their tile. Two useful exceptions:

@@ -1,4 +1,5 @@
 import { EMPTY_CHARS, TILE_KINDS, kindForChar } from '../data/legend';
+import { readRelayBridge } from '../levels/relayBridge';
 import type { LevelDef, SpawnSpec, TileKind } from '../types';
 
 export interface ValidationResult {
@@ -132,6 +133,16 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
       }
       if (object.x < 0 || object.y < 0 || object.x >= width || object.y >= height) {
         warn(`objects[${index}] (${object.type}) is outside the map`);
+      }
+      if (object.type === 'relay.pad') {
+        const bridge = readRelayBridge(object);
+        if (!bridge) {
+          fail(
+            `objects[${index}] (relay.pad) needs non-negative integer bridgeX/bridgeY and a positive integer bridgeLength`,
+          );
+        } else if (bridge.bridgeX + bridge.bridgeLength > width || bridge.bridgeY >= height) {
+          fail(`objects[${index}] (relay.pad) bridge is outside the map`);
+        }
       }
       if (object.type === 'goal') goals.push(object as SpawnSpec);
     });

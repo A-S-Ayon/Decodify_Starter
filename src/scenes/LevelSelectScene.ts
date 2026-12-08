@@ -2,16 +2,16 @@ import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
-import { WORLDS, type World } from '@/levels/worlds';
+import { allLevels, WORLDS, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
 
 interface Card {
   level: LevelDef;
-  container: Phaser.GameObjects.Container;
   frame: Phaser.GameObjects.Rectangle;
-  locked: boolean;
+  name: Phaser.GameObjects.Text;
+  badge: Phaser.GameObjects.Text;
 }
 
 /**
@@ -27,6 +27,14 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    // The global movement input prevents browser defaults for these keys
+    // before Phaser's keyboard plugin sees them.
+    window.addEventListener('keydown', this.onNavigationKey);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('keydown', this.onNavigationKey);
+      this.cards.length = 0;
+    });
+
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -74,15 +82,13 @@ export class LevelSelectScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
+    this.refreshUnlocks();
     this.select(0);
 
-    this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
-    this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
     this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
-    this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
     this.input.keyboard?.on('keydown-U', () => {
-      save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
-      this.scene.restart();
+      save.unlockAll(allLevels().map((level) => level.id));
+      this.refreshUnlocks();
     });
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
@@ -96,11 +102,30 @@ export class LevelSelectScene extends Phaser.Scene {
     });
   }
 
+  private onNavigationKey = (event: KeyboardEvent): void => {
+    switch (event.code) {
+      case 'ArrowLeft':
+      case 'KeyA':
+        this.move(-1);
+        break;
+      case 'ArrowRight':
+      case 'KeyD':
+        this.move(1);
+        break;
+      case 'Space':
+        if (!event.repeat) this.startSelected();
+        break;
+    }
+  };
+
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
-    const unlocked = save.isUnlocked(level.id);
-    const width = 230;
     const height = 168;
-    const gap = 34;
+    const gap = 24;
+    const margin = 32;
+    const width = Math.min(
+      230,
+      (GAME.WIDTH - 2 * margin - (world.levels.length - 1) * gap) / world.levels.length,
+    );
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
@@ -119,7 +144,6 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(0, -22, level.name, {
         fontFamily: GAME.FONT,
         fontSize: '22px',
-        color: unlocked ? '#ffffff' : '#7d8ea6',
         align: 'center',
         wordWrap: { width: width - 30 },
       })
@@ -136,11 +160,10 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const badge = this.add
-      .text(0, height / 2 - 26, unlocked ? 'PLAY' : 'LOCKED', {
+      .text(0, height / 2 - 26, '', {
         fontFamily: GAME.FONT,
         fontSize: '14px',
         fontStyle: 'bold',
-        color: unlocked ? '#7ef2d0' : '#c98a8a',
       })
       .setOrigin(0.5);
 
@@ -155,7 +178,15 @@ export class LevelSelectScene extends Phaser.Scene {
       this.startSelected();
     });
 
-    this.cards.push({ level, container, frame, locked: !unlocked });
+    this.cards.push({ level, frame, name, badge });
+  }
+
+  private refreshUnlocks(): void {
+    for (const { level, name, badge } of this.cards) {
+      const unlocked = save.isUnlocked(level.id);
+      name.setColor(unlocked ? '#ffffff' : '#7d8ea6');
+      badge.setText(unlocked ? 'PLAY' : 'LOCKED').setColor(unlocked ? '#7ef2d0' : '#c98a8a');
+    }
   }
 
   private select(index: number): void {
@@ -176,7 +207,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const card = this.cards[this.selected];
     if (!card) return;
 
-    if (card.locked) {
+    if (!save.isUnlocked(card.level.id)) {
       this.cameras.main.shake(120, 0.004);
       return;
     }

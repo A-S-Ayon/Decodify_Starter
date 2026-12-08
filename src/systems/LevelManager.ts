@@ -63,6 +63,16 @@ export class LevelManager {
     return { x: tileCenter(tx, this.tileSize), y: tileCenter(ty, this.tileSize) };
   }
 
+  addOneWay(platform: Phaser.GameObjects.Rectangle): Phaser.Physics.Arcade.StaticBody {
+    this.oneways.add(platform);
+    const body = platform.body as Phaser.Physics.Arcade.StaticBody;
+    // Jump up through the platform and land on its top face.
+    body.checkCollision.down = false;
+    body.checkCollision.left = false;
+    body.checkCollision.right = false;
+    return body;
+  }
+
   /** Is the tile under this world position solid? Used for ledge detection. */
   isSolidAt(px: number, py: number): boolean {
     const col = Math.floor(px / this.tileSize);
@@ -131,17 +141,8 @@ export class LevelManager {
       const cy = y * this.tileSize + this.tileSize / 2;
 
       const rect = this.scene.add.rectangle(cx, cy, width, this.tileSize, 0x000000, 0);
-      this.scene.physics.add.existing(rect, true);
-      const body = rect.body as Phaser.Physics.Arcade.StaticBody;
-      if (oneWay) {
-        // Only the top face collides: jump up through it, stand on top.
-        body.checkCollision.down = false;
-        body.checkCollision.left = false;
-        body.checkCollision.right = false;
-        this.oneways.add(rect);
-      } else {
-        this.solids.add(rect);
-      }
+      if (oneWay) this.addOneWay(rect);
+      else this.solids.add(rect);
       runStart = -1;
     };
 

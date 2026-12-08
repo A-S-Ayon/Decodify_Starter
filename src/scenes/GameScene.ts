@@ -11,6 +11,7 @@ import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
+import type { RelayPad } from '@/entities/RelayPad';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
@@ -27,6 +28,7 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  relays: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -82,6 +84,7 @@ export class GameScene extends Phaser.Scene {
       npcs: this.physics.add.staticGroup(),
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
+      relays: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
     };
 
@@ -168,6 +171,10 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.groups.npcs, (_p, object) => {
       (object as Npc).talk(this.time.now);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.relays, (_p, relay) => {
+      if (!this.finished && !this.dying) (relay as RelayPad).activate();
     });
 
     if (this.level.goal) {
