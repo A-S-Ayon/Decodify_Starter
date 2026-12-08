@@ -11,8 +11,8 @@ can be recorded yet.
 | --- | --- | --- |
 | Music | Menu, Sun, Rain, Fog, Ice, completion, game over | None |
 | Ambience | Optional Sun, Rain, Fog, Ice loops | None |
-| Player effects | Jump, landing, damage, death, spring, stomp | None |
-| World effects | Coin, mystery reward, relay activation, circuit change | None |
+| Player effects | Jump, landing, damage, death, spring, stomp, shell kick, ice slide | None |
+| World effects | Coin, mystery reward, heart recovery, relay activation, circuit change | None |
 | Result effects | Victory, game over | None |
 | Interface effects | Selection, confirm, back, locked, pause, resume | None |
 

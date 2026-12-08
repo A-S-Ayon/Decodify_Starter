@@ -17,7 +17,8 @@ import type { Player } from '@/entities/Player';
 import type { RelayPad } from '@/entities/RelayPad';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
-import { gameState } from '@/systems/GameState';
+import { Shellbot } from '@/entities/enemies/Shellbot';
+import { gameState, MAX_LIVES } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
@@ -54,6 +55,7 @@ export class GameScene extends Phaser.Scene {
 
   activeCircuit?: Circuit;
   private grounded = false;
+  private nextIceSpark = 0;
   private finished = false;
   private dying = false;
   private tuning?: TuningPanel;
@@ -77,6 +79,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = false;
     this.activeCircuit = undefined;
     this.grounded = false;
+    this.nextIceSpark = 0;
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
@@ -143,7 +146,17 @@ export class GameScene extends Phaser.Scene {
     if (this.finished || this.dying) return;
 
     const grounded = this.player.body.blocked.down;
+    const foot = this.player.body;
+    const glossy =
+      grounded &&
+      this.levelDef.environment === 'ice' &&
+      this.level.isGlossyAt(foot.center.x, foot.bottom + 1);
+    if (glossy !== this.player.glossy) {
+      this.player.glossy = glossy;
+      bus.emit('surface:changed', { glossy });
+    }
     if (grounded && !this.grounded) {
+      this.player.land(time);
       audio.playSfx('land');
       this.burst(
         this.player.x,
@@ -154,6 +167,10 @@ export class GameScene extends Phaser.Scene {
     }
     this.grounded = grounded;
     this.player.update(time, delta);
+    if (this.player.sliding && time >= this.nextIceSpark) {
+      this.nextIceSpark = time + 165;
+      this.burst(this.player.x, foot.bottom - 2, 0xc3f9ff, 2);
+    }
     this.carryRiders();
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
@@ -193,7 +210,33 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
     this.physics.add.collider(this.groups.enemies, this.groups.platforms);
-    this.physics.add.collider(this.groups.enemies, this.groups.enemies);
+    this.physics.add.collider(
+      this.groups.enemies,
+      this.groups.enemies,
+      undefined,
+      (a, b) =>
+        !(a as Enemy).aerial &&
+        !(b as Enemy).aerial &&
+        !this.isRollingShell(a as Enemy) &&
+        !this.isRollingShell(b as Enemy),
+    );
+
+    this.physics.add.overlap(this.groups.enemies, this.groups.enemies, (a, b) => {
+      if (this.dying || this.finished || gameState.lives <= 0) return;
+      const first = a as Enemy;
+      const second = b as Enemy;
+      if (first === second || !first.alive || !second.alive) return;
+      const target = this.isRollingShell(first)
+        ? second
+        : this.isRollingShell(second)
+          ? first
+          : undefined;
+      if (!target) return;
+      target.kill();
+      gameState.addScore(target.claimPoints());
+      audio.playSfx('stomp');
+      this.burst(target.x, target.y, 0xffcc84, 7);
+    });
 
     this.physics.add.overlap(this.player, this.groups.coins, (_p, object) => {
       this.handleCoin(object as Coin);
@@ -255,19 +298,33 @@ export class GameScene extends Phaser.Scene {
   /* ------------------------------------------------------- interaction */
 
   private rewardMystery(block: MysteryBlock): void {
+    if (block.spent || gameState.lives <= 0) return;
+    if (block.reward === 'heart' && gameState.lives === MAX_LIVES) {
+      bus.emit('toast', { text: 'HEARTS FULL' });
+      return;
+    }
     const reward = block.release();
     if (!reward) return;
     if (reward === 'coin') gameState.addCoin();
-    else gameState.addScore(100);
-    audio.playSfx('mystery');
+    else if (reward === 'score') gameState.addScore(100);
+    else {
+      gameState.restoreHeart();
+      this.burst(block.x, block.y - 16, 0xff9db4, 9);
+    }
+    audio.playSfx(reward === 'heart' ? 'heart' : 'mystery');
     const label = this.add
-      .text(block.x, block.y - 26, reward === 'coin' ? '+1 coin' : '+100', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#d8ffef',
-        stroke: '#182637',
-        strokeThickness: 3,
-      })
+      .text(
+        block.x,
+        block.y - 26,
+        reward === 'coin' ? '+1 coin' : reward === 'heart' ? '+1 heart' : '+100',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          color: '#d8ffef',
+          stroke: '#182637',
+          strokeThickness: 3,
+        },
+      )
       .setOrigin(0.5)
       .setDepth(DEPTH.effects);
     this.tweens.add({
@@ -287,25 +344,37 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handleEnemy(enemy: Enemy): void {
-    if (!enemy.alive) return;
+    if (!enemy.alive || this.finished || this.dying || gameState.lives <= 0) return;
 
     const player = this.player;
-    const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
+    const stomping =
+      enemy.stompable &&
+      player.body.velocity.y > 40 &&
+      player.body.bottom <= enemy.body.top + 18 &&
+      (!enemy.aerial || player.body.velocity.y - enemy.body.velocity.y > 20);
 
     if (stomping) {
-      enemy.kill();
+      enemy.stomp(this.time.now);
       audio.playSfx('stomp');
       player.bounce();
-      gameState.addScore(enemy.points);
+      gameState.addScore(enemy.claimPoints());
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
       return;
     }
 
+    if (enemy instanceof Shellbot && enemy.isSafeToTouch(this.time.now)) {
+      if (enemy.kick(player.x, this.time.now)) audio.playSfx('shellKick');
+      return;
+    }
     if (!player.hurt(enemy.x, this.time.now)) return;
     audio.playSfx('hurt');
     this.burst(player.x, player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
+  }
+
+  private isRollingShell(enemy: Enemy): boolean {
+    return enemy instanceof Shellbot && enemy.shellState === 'rolling';
   }
 
   private handleSpring(spring: Spring): void {

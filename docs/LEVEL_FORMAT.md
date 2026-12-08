@@ -111,6 +111,11 @@ use `X` for solid and `~` for spikes if that reads better to you.
 `spike` and `spring` become real entities when the level is built, so they
 already behave correctly without object entries.
 
+Ice levels can map a separate character to `"glossy"`. This tile has
+regular solid geometry and lowers braking and reversal traction while
+the player's center is grounded on it. Use bright patches with firm
+run-up or recovery surfaces near hazards.
+
 ### Authoring tips
 
 - Use a monospace font in your editor so columns line up.
@@ -161,6 +166,11 @@ Example with options:
 { "type": "platform.moving", "x": 23, "y": 13, "dx": 5, "dy": 0, "speed": 90 }
 ```
 
+Flying enemies use `enemy.drone` and `enemy.batbot`. Give them open space
+around their patrol lanes and a safe way for the player to dodge a dive.
+`enemy.shellbot` and `enemy.frostCrawler` are ground enemies. A Shellbot
+needs room to roll, and the Frost Crawler needs a safe jump over its spikes.
+
 ### Relay bridge
 
 ```json
@@ -187,7 +197,8 @@ and either a forward route or a return path whenever they reroute power.
 ```
 
 Use one empty tile at integer coordinates. `"coin"` gives one coin and its
-usual points. `"score"` gives 100 points. The block is solid and releases
+usual points, `"score"` gives 100 points, and `"heart"` restores one of three
+hearts. A full-health player leaves a heart block available. The block is solid and releases
 its reward on an upward hit from underneath. A used block stays solid until
 restart.
 

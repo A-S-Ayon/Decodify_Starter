@@ -81,6 +81,10 @@ export class LevelManager {
     return this.solidGrid.has(`${col},${row}`);
   }
 
+  isGlossyAt(px: number, py: number): boolean {
+    return this.kindAt(Math.floor(px / this.tileSize), Math.floor(py / this.tileSize)) === 'glossy';
+  }
+
   private kindAt(x: number, y: number): TileKind | null {
     const row = this.def.map[y];
     if (!row) return null;
@@ -99,18 +103,21 @@ export class LevelManager {
         const py = tileCenter(y, this.tileSize);
 
         switch (kind) {
-          case 'solid': {
+          case 'solid':
+          case 'glossy': {
             this.solidGrid.add(`${x},${y}`);
-            const exposedTop = this.kindAt(x, y - 1) !== 'solid';
+            const exposedTop = !['solid', 'glossy'].includes(this.kindAt(x, y - 1) ?? '');
             this.scene.add
               .image(
                 px,
                 py,
-                environment
-                  ? environmentTexture(environment, exposedTop ? 'top' : 'base')
-                  : exposedTop
-                    ? TEX.tileGrass
-                    : TEX.tileDirt,
+                kind === 'glossy' && exposedTop
+                  ? TEX.glossyIce
+                  : environment
+                    ? environmentTexture(environment, exposedTop ? 'top' : 'base')
+                    : exposedTop
+                      ? TEX.tileGrass
+                      : TEX.tileDirt,
               )
               .setDepth(DEPTH.tiles);
             break;
@@ -163,7 +170,9 @@ export class LevelManager {
     };
 
     for (let x = 0; x <= this.widthTiles; x++) {
-      const matches = x < this.widthTiles && this.kindAt(x, y) === kind;
+      const tile = this.kindAt(x, y);
+      const matches =
+        x < this.widthTiles && (tile === kind || (kind === 'solid' && tile === 'glossy'));
       if (matches && runStart < 0) runStart = x;
       if (!matches) close(x);
     }

@@ -10,13 +10,21 @@ import type { GameScene } from '@/scenes/GameScene';
  */
 export class Walker extends Enemy {
   private dir = -1;
+  private readonly patrolCenter: number;
 
-  constructor(scene: GameScene, x: number, y: number) {
-    super(scene, x, y, TEX.walker, 0);
+  constructor(
+    scene: GameScene,
+    x: number,
+    y: number,
+    texture: string = TEX.walker,
+    private readonly patrolRadius = Infinity,
+  ) {
+    super(scene, x, y, texture, 0);
+    this.patrolCenter = x;
     this.body.setSize(24, 26);
     this.body.setOffset(4, 6);
     this.speed = 62;
-    this.play('walker-walk');
+    this.play(`${texture}-walk`);
     scene.groups.enemies.add(this);
   }
 
@@ -31,6 +39,9 @@ export class Walker extends Enemy {
       const footY = this.body.bottom + 4;
       if (!level.isSolidAt(aheadX, footY)) this.dir *= -1;
     }
+
+    if (this.x < this.patrolCenter - this.patrolRadius) this.dir = 1;
+    if (this.x > this.patrolCenter + this.patrolRadius) this.dir = -1;
 
     this.setVelocityX(this.dir * this.speed);
     this.setFlipX(this.dir > 0);

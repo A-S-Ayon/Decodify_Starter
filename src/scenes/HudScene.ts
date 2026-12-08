@@ -5,7 +5,7 @@ import { resolveEnvironment } from '@/config/theme';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
-import { gameState } from '@/systems/GameState';
+import { gameState, MAX_LIVES } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
 
 /**
@@ -122,10 +122,36 @@ export class HudScene extends Phaser.Scene {
 
     this.refreshStats();
 
+    const surface =
+      level?.environment === 'ice'
+        ? this.add
+            .text(212, 27, 'GLOSSY ICE', {
+              fontFamily: GAME.MONO,
+              fontSize: '12px',
+              color: '#c6fff8',
+            })
+            .setOrigin(0, 0.5)
+            .setVisible(false)
+        : undefined;
+    let previousLives = gameState.lives;
     this.unsubscribers.push(
       bus.on('coins:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
-      bus.on('lives:changed', () => this.refreshStats()),
+      bus.on('surface:changed', ({ glossy }) => surface?.setVisible(glossy)),
+      bus.on('lives:changed', ({ lives }) => {
+        this.refreshStats();
+        if (lives > previousLives) {
+          this.tweens.killTweensOf(this.livesText);
+          this.livesText.setScale(1.22);
+          this.tweens.add({
+            targets: this.livesText,
+            scale: 1,
+            duration: 300,
+            ease: 'Back.easeOut',
+          });
+        }
+        previousLives = lives;
+      }),
       bus.on('toast', ({ text }) => this.showToast(text)),
     );
 
@@ -150,8 +176,10 @@ export class HudScene extends Phaser.Scene {
     this.coinsText.setText(`${gameState.coins}`);
     this.scoreText.setText(`SCORE ${gameState.score}`);
     const filled = '♥'.repeat(gameState.lives);
-    const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
-    this.livesText.setText(filled + empty);
+    const empty = '♡'.repeat(Math.max(0, MAX_LIVES - gameState.lives));
+    this.livesText
+      .setText((gameState.lives === 1 ? '!  ' : '') + filled + empty)
+      .setColor(gameState.lives === 1 ? '#ffce85' : '#ffadb0');
   }
 
   private showToast(text: string): void {

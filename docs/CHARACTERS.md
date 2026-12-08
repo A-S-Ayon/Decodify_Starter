@@ -92,16 +92,20 @@ Settings that save time:
 - **Keep the character centred**, feet near the bottom of the frame, with a
   little empty space around the outline.
 
-### The hero needs eight frames
+### Eight base frames and optional poses
 
-The player is one horizontal strip. Keep this order:
+The player is one horizontal strip. Keep this base order:
 
 ```
 frame:   0      1    2    3    4      5     6     7
         idle   run  run  run  run   jump  fall  hurt
 ```
 
-So the canvas is **256×32** (8 × 32) and the file is `public/assets/hero.png`.
+An eight-frame custom strip is **256×32**. Set its `anims.idle` to `[0]`
+and omit `poses` when replacing the V4 hero with that strip. The procedural
+V4 hero adds six frames for breathing, blinking, landing, skidding, ice
+sliding, and stomp recovery. Keep the collision box independent of the
+artwork.
 More frames than eight are fine _only_ if you also update the arrays in
 `PLAYER_SPEC.anims`; the animation names are data, not scene code.
 
@@ -304,7 +308,7 @@ and place `{ "type": "enemy.slime", "x": 20, "y": 14 }` in a level.
 If you do not want image files at all, edit the drawing functions in
 `src/core/textures.ts`:
 
-- `drawHero(ctx)` draws eight frames at `ox = index * 32`.
+- `drawHero(ctx)` draws the base and optional pose frames at 32 px intervals.
 - `drawNpc(ctx)` draws the single robot NPC.
 - `drawWalker(ctx)` draws the two-frame enemy strip.
 

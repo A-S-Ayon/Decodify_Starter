@@ -15,7 +15,7 @@
     "S": "spring",
     "^": "spike"
   },
-  "hint": "Step on the relay pad to power the bridge. Jump up into ? blocks for a reward.",
+  "hint": "Power the relay bridge. Jump under ? blocks for rewards, including a spare heart.",
   "map": [
     ".............................................",
     ".............................................",
@@ -101,6 +101,12 @@
       "type": "coin",
       "x": 39,
       "y": 13
+    },
+    {
+      "type": "block.mystery",
+      "x": 3,
+      "y": 12,
+      "reward": "heart"
     }
   ]
 }

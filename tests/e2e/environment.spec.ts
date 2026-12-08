@@ -51,6 +51,13 @@ test('rain and ice change player traction, and entering sun restores baseline mo
       }, id);
     }
     expect((await step(20)).environment).toBe(environment);
+    if (environment === 'ice') {
+      await page.evaluate(() => {
+        const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+        scene.player.body.reset(580, 467);
+      });
+      await step(8);
+    }
     await page.keyboard.down('ArrowRight');
     const initial = (await step(4)).speed;
     expect((await step(20)).speed).toBeCloseTo(265);
