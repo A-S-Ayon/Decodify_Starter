@@ -38,7 +38,7 @@ level IDs, unlocks, and best scores.
 | :--- | ---: | ---: |
 | Sun and Fog | 100% | 100% |
 | Rain | 90% | 75% |
-| Ice | 55% | 25% |
+| Ice | 55% | 18% |
 
 These multipliers apply to the live tuning values. Each stage applies its own
 profile on entry. Jump height, air steering, and spring behavior use the
@@ -100,8 +100,8 @@ stores the independent audio preferences.
 - **Heart blocks** restore one of the three hearts. A full-heart hit shows
   `HEARTS FULL` and leaves the reward available.
 - **Glossy ice** in Frozen Overload has bright streaks. It reduces regular
-  ice braking to 20% of its usual strength and reduces acceleration during
-  reversals to 26% of normal ice acceleration. Standard ice traction resumes
+  ice braking to 15% of its usual strength and reduces acceleration during
+  reversals to 16% of normal ice acceleration. Standard ice traction resumes
   after leaving the patch.
 
 The orange hero has an animated visor, a running scarf, and distinct poses

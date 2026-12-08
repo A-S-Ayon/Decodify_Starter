@@ -71,7 +71,7 @@ test('rain and ice change player traction, and entering sun restores baseline mo
   expect(rain.initial / sun.initial).toBeCloseTo(0.9);
   expect(ice.initial / sun.initial).toBeCloseTo(0.55);
   expect((265 - rain.braking) / (265 - sun.braking)).toBeCloseTo(0.75);
-  expect((265 - ice.braking) / (265 - sun.braking)).toBeCloseTo(0.25);
+  expect((265 - ice.braking) / (265 - sun.braking)).toBeCloseTo(0.18);
 });
 
 test('pause resumes, death restarts weather once, and game-over Enter retries', async ({

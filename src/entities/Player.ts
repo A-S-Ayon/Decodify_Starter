@@ -93,7 +93,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const target = dir * TUNING.maxRun;
     const reversing = dir * this.body.velocity.x < -18;
-    const traction = this.glossy && onGround ? (dir === 0 ? 0.2 : reversing ? 0.26 : 1) : 1;
+    const traction = this.glossy && onGround ? (dir === 0 ? 0.15 : reversing ? 0.16 : 1) : 1;
     const accel = onGround
       ? dir !== 0
         ? TUNING.runAccel * this.movement.acceleration

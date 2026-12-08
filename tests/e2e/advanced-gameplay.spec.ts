@@ -201,11 +201,11 @@ test('glossy ice preserves momentum, slows turns, and returns to normal ice off 
   await step(7);
   const coast = await motion();
   expect(coast).toMatchObject({ glossy: true, sliding: true, dimensions: [16, 24] });
-  expect(coast.vx).toBeGreaterThan(160);
+  expect(coast.vx).toBeGreaterThan(185);
   await page.keyboard.down('ArrowLeft');
   await step(9);
   await page.keyboard.up('ArrowLeft');
-  expect((await motion()).vx).toBeGreaterThan(100);
+  expect((await motion()).vx).toBeGreaterThan(150);
 
   await position(580);
   await step(7);
