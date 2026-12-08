@@ -16,6 +16,11 @@ import { seededRandom } from '@/utils/math';
 export const TEX = {
   hero: 'hero',
   walker: 'walker',
+  drone: 'drone',
+  batbot: 'batbot',
+  shellbot: 'shellbot',
+  frostCrawler: 'frost-crawler',
+  glossyIce: 'glossy-ice',
   npc: 'npc',
   coin: 'coin',
   goal: 'goal',
@@ -28,9 +33,9 @@ export const TEX = {
   tileOneway: 'tile-oneway',
 } as const;
 
-/** The hero sheet is 8 frames of 32×32, laid out left to right. */
+/** The default hero extends the original eight frames with expression and movement poses. */
 export const HERO_FRAME_SIZE = 32;
-export const HERO_FRAME_COUNT = 8;
+export const HERO_FRAME_COUNT = 14;
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -303,129 +308,166 @@ function drawWalker(ctx: Ctx): void {
 }
 
 function drawHero(ctx: Ctx): void {
-  const ink = '#111828';
-  const body = '#ffcb73';
-  const bodyDark = '#c47b50';
-  const scarf = '#e45b76';
-  const shoe = '#19243a';
-
-  const drawFrame = (index: number) => {
-    const ox = index * HERO_FRAME_SIZE;
+  const ink = '#111a31';
+  for (let i = 0; i < HERO_FRAME_COUNT; i++) {
     ctx.save();
-    ctx.clearRect(ox, 0, 32, 32);
+    ctx.translate(i * HERO_FRAME_SIZE, 0);
+    const run = i >= 1 && i <= 4;
+    const step = run ? i - 1 : 0;
+    const low = i === 8 || i === 10 || i === 13 ? 2 : 0;
+    const lean = i === 11 || i === 12 ? -2 : run ? 1 : 0;
+    const helmetY = 6 + low + (run ? step % 2 : 0);
+    const boot = (x: number, y: number) => {
+      ctx.fillStyle = ink;
+      ctx.fillRect(x, y, 7, 5);
+      ctx.fillStyle = '#68839b';
+      ctx.fillRect(x + 1, y + 1, 5, 2);
+    };
+    boot(run ? [7, 11, 14, 9][step] : i === 6 ? 6 : 9, i === 5 ? 24 : run && step % 2 ? 25 : 26);
+    boot(
+      run ? [17, 14, 10, 16][step] : i === 12 ? 20 : 17,
+      i === 5 ? 22 : run && step % 2 === 0 ? 25 : 26,
+    );
 
-    const isRun = index >= 1 && index <= 4;
-    const phase = isRun ? index - 1 : 0;
-    const bob = isRun && phase % 2 === 1 ? 1 : 0;
-    const hurt = index === 7;
+    // Utility suit, chin and sleeves.
+    ctx.fillStyle = ink;
+    ctx.fillRect(8 + lean, 16 + low, 17, 11 - low);
+    ctx.fillRect(5 + lean, i === 5 ? 13 : 19, 5, 6);
+    ctx.fillStyle = i === 7 ? '#f17574' : '#d98956';
+    ctx.fillRect(9 + lean, 18 + low, 15, 8 - low);
+    ctx.fillStyle = '#ffc876';
+    ctx.fillRect(10 + lean, 19 + low, 7, 4);
+    ctx.fillRect(6 + lean, i === 5 ? 14 : 20, 3, 4);
 
-    let footA = 26;
-    let footB = 26;
-    let offA = -6;
-    let offB = 2;
-
-    if (isRun) {
-      const swing = [0, 2, 0, -2][phase] ?? 0;
-      const lift = [0, 1, 0, 1][phase] ?? 0;
-      offA = -6 + swing;
-      offB = 2 - swing;
-      footA = 26 - lift;
-      footB = 26 - (1 - lift);
-    } else if (index === 5) {
-      // jump: feet tucked
-      footA = 24;
-      footB = 24;
-      offA = -5;
-      offB = 1;
-    } else if (index === 6) {
-      // fall: feet spread
-      offA = -8;
-      offB = 4;
-    } else if (hurt) {
-      footA = 25;
-      footB = 25;
-      offA = -8;
-      offB = 4;
+    // Amber helmet and a visor with separate expression and glint pixels.
+    const head = 7 + lean;
+    ctx.fillStyle = ink;
+    ctx.fillRect(head + 3, helmetY - 2, 15, 17);
+    ctx.fillRect(head, helmetY + 1, 21, 11);
+    ctx.fillStyle = '#e89e53';
+    ctx.fillRect(head + 4, helmetY - 1, 13, 15);
+    ctx.fillRect(head + 1, helmetY + 2, 19, 9);
+    ctx.fillStyle = '#fff0a2';
+    ctx.fillRect(head + 4, helmetY, 10, 2);
+    ctx.fillRect(head + 2, helmetY + 2, 3, 2);
+    ctx.fillStyle = '#233d57';
+    ctx.fillRect(head + 5, helmetY + 4, 15, 8);
+    ctx.fillStyle = '#47728b';
+    ctx.fillRect(head + 6, helmetY + 5, 13, 1);
+    ctx.fillStyle = i === 7 ? '#ff9e9f' : '#dafff3';
+    for (const x of [9, 15]) {
+      ctx.fillRect(head + x, helmetY + 6, 2, i === 9 || i === 13 ? 1 : i === 6 ? 4 : 3);
     }
-
-    // shoes
-    ctx.fillStyle = shoe;
-    rounded(ctx, ox + 16 + offA, footA, 6, 4, 2);
-    ctx.fill();
-    rounded(ctx, ox + 16 + offB, footB, 6, 4, 2);
-    ctx.fill();
-
-    // body
-    ctx.fillStyle = body;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
-    ctx.fill();
-    ctx.fillStyle = bodyDark;
-    rounded(ctx, ox + 8, 21 + bob, 16, 6, 5);
-    ctx.fill();
-
-    // scarf
-    ctx.fillStyle = scarf;
-    rounded(ctx, ox + 8, 16 + bob, 16, 4, 2);
-    ctx.fill();
-    ctx.fillRect(ox + 21, 18 + bob, 5, 3);
-
-    // Helmet rim and visor retain a readable three-tone shape at native size.
-    ctx.fillStyle = '#fff0a3';
-    ctx.fillRect(ox + 11, 7 + bob, 9, 2);
-    ctx.fillStyle = '#1d3753';
-    rounded(ctx, ox + 9, 10 + bob, 15, 8, 2);
-    ctx.fill();
-    ctx.fillStyle = '#527d90';
-    ctx.fillRect(ox + 10, 11 + bob, 12, 1);
-
-    // Visor lights
-    ctx.fillStyle = '#d1ffef';
-    circle(ctx, ox + 13, 13.5 + bob, 1.9);
-    ctx.fill();
-    circle(ctx, ox + 20, 13.5 + bob, 1.9);
-    ctx.fill();
-
-    if (hurt) {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.4;
-      [13, 20].forEach((x) => {
-        ctx.beginPath();
-        ctx.moveTo(ox + x - 1.6, 11 + bob);
-        ctx.lineTo(ox + x + 1.6, 14.2 + bob);
-        ctx.moveTo(ox + x + 1.6, 11 + bob);
-        ctx.lineTo(ox + x - 1.6, 14.2 + bob);
-        ctx.stroke();
-      });
-    } else {
-      ctx.fillStyle = '#448eaa';
-      circle(ctx, ox + 14, 13.2 + bob, 1.3);
-      ctx.fill();
-      circle(ctx, ox + 21, 13.2 + bob, 1.3);
-      ctx.fill();
-    }
-
-    // arms
-    ctx.fillStyle = body;
-    if (index === 5) {
-      rounded(ctx, ox + 5, 10 + bob, 4, 8, 2);
-      ctx.fill();
-    } else {
-      rounded(ctx, ox + 5, 15 + bob, 4, 7, 2);
-      ctx.fill();
-      rounded(ctx, ox + 23, 15 + bob, 4, 7, 2);
-      ctx.fill();
-    }
-
-    // outline
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.4;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
-    ctx.stroke();
-
+    ctx.fillStyle = '#ef6379';
+    ctx.fillRect(head + 2, helmetY + 13, 18, 3);
+    ctx.fillRect(head - (run || i === 6 ? 5 : 3), helmetY + (i === 6 ? 10 : 13), 7, 3);
+    ctx.fillStyle = '#ff9aa2';
+    ctx.fillRect(head + 5, helmetY + 13, 10, 1);
     ctx.restore();
-  };
+  }
+}
 
-  for (let i = 0; i < HERO_FRAME_COUNT; i++) drawFrame(i);
+function drawAircraft(ctx: Ctx, bat: boolean): void {
+  for (let i = 0; i < 4; i++) {
+    ctx.save();
+    ctx.translate(i * 32, 0);
+    ctx.fillStyle = '#18233b';
+    if (bat) {
+      const wingY = [7, 4, 11, 16][i];
+      ctx.beginPath();
+      ctx.moveTo(1, wingY);
+      ctx.lineTo(15, 11);
+      ctx.lineTo(31, wingY);
+      ctx.lineTo(29, wingY + 10);
+      ctx.lineTo(22, 20);
+      ctx.lineTo(11, 20);
+      ctx.lineTo(4, wingY + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#b18cdf';
+      ctx.fillRect(4, wingY + 4, 5, 3);
+      ctx.fillRect(23, wingY + 4, 5, 3);
+    } else {
+      ctx.fillRect(2, 11, 28, 14);
+      ctx.fillStyle = '#72dfec';
+      const blade = [29, 21, 11, 22][i];
+      ctx.fillRect((32 - blade) / 2, 6, blade, 2);
+      ctx.fillRect(14, 8, 4, 4);
+    }
+    ctx.fillStyle = bat ? '#744c9c' : '#317c9b';
+    ctx.fillRect(8, 12, 16, 13);
+    ctx.fillStyle = '#13243c';
+    ctx.fillRect(9, 15, 14, 7);
+    ctx.fillStyle = bat ? '#ffb88a' : '#b2fff3';
+    ctx.fillRect(12, 17, 3, 2);
+    ctx.fillRect(18, 17, 3, 2);
+    ctx.fillRect(14, 24, 4, 2);
+    ctx.restore();
+  }
+}
+
+function drawGroundRobot(ctx: Ctx, frost: boolean): void {
+  const count = frost ? 2 : 4;
+  for (let frame = 0; frame < count; frame++) {
+    ctx.save();
+    ctx.translate(frame * 32, 0);
+    const shell = frame >= 2;
+    const top = shell ? 16 : 10;
+    ctx.fillStyle = '#16213a';
+    ctx.fillRect(3, top + 3, 26, 28 - top);
+    ctx.fillRect(7, top, 18, 3);
+    ctx.fillRect(5, 28, 9, 3);
+    ctx.fillRect(frame % 2 ? 17 : 19, 28, 7, 3);
+    ctx.fillStyle = frost ? '#6898b8' : '#748d59';
+    ctx.fillRect(6, top + 3, 20, 24 - top);
+    ctx.fillStyle = frost ? '#d8f8ff' : '#e5bd79';
+    ctx.fillRect(9, top + 2, 13, 3);
+    ctx.fillStyle = shell ? '#ffc783' : '#202b40';
+    ctx.fillRect(9, top + 7, 13, 3);
+    if (!shell) {
+      ctx.fillStyle = '#ffd3a1';
+      ctx.fillRect(14, 17, 2, 2);
+      ctx.fillRect(20, 17, 2, 2);
+    }
+    if (frost) {
+      for (const x of [6, 13, 20]) {
+        ctx.fillStyle = '#18233f';
+        ctx.fillRect(x + 2, 3, 2, 8);
+        ctx.fillStyle = '#fff1b3';
+        ctx.fillRect(x + 3, 4, 1, 7);
+        ctx.fillRect(x + 1, 8, 5, 4);
+        ctx.fillStyle = '#e78a71';
+        ctx.fillRect(x + 1, 10, 5, 2);
+      }
+    }
+    if (frame === 3) {
+      ctx.fillStyle = '#ffd87e';
+      ctx.fillRect(1, 22, 5, 1);
+      ctx.fillRect(26, 24, 6, 1);
+    }
+    ctx.restore();
+  }
+}
+
+function drawGlossyIce(ctx: Ctx): void {
+  ctx.fillStyle = '#2f6686';
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = '#cafffb';
+  ctx.fillRect(0, 0, 32, 3);
+  ctx.fillStyle = '#6de0ef';
+  ctx.fillRect(0, 3, 32, 6);
+  ctx.fillStyle = '#d8fff9';
+  ctx.fillRect(3, 5, 12, 2);
+  ctx.fillRect(19, 4, 7, 2);
+  ctx.strokeStyle = '#83e2ee';
+  ctx.beginPath();
+  ctx.moveTo(5, 17);
+  ctx.lineTo(12, 11);
+  ctx.lineTo(20, 12);
+  ctx.lineTo(28, 7);
+  ctx.stroke();
+  ctx.fillStyle = '#25465e';
+  ctx.fillRect(0, 29, 32, 3);
 }
 
 /* ------------------------------------------------------------------- entry */
@@ -454,6 +496,15 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 
   addStripFrames(scene, TEX.walker, 2, 32);
+  makeCanvas(scene, TEX.drone, 128, 32, (ctx) => drawAircraft(ctx, false));
+  makeCanvas(scene, TEX.batbot, 128, 32, (ctx) => drawAircraft(ctx, true));
+  makeCanvas(scene, TEX.glossyIce, 32, 32, drawGlossyIce);
+  addStripFrames(scene, TEX.drone, 4, 32);
+  addStripFrames(scene, TEX.batbot, 4, 32);
+  makeCanvas(scene, TEX.shellbot, 128, 32, (ctx) => drawGroundRobot(ctx, false));
+  makeCanvas(scene, TEX.frostCrawler, 64, 32, (ctx) => drawGroundRobot(ctx, true));
+  addStripFrames(scene, TEX.shellbot, 4, 32);
+  addStripFrames(scene, TEX.frostCrawler, 2, 32);
 }
 
 function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {

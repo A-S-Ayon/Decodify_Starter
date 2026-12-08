@@ -6,8 +6,10 @@ import { bus } from '@/core/EventBus';
  * Kept as a module singleton on purpose — restarting the GameScene (death,
  * retry) should not wipe the run.
  */
-class GameState {
-  lives = 3;
+export const MAX_LIVES = 3;
+
+export class GameState {
+  lives = MAX_LIVES;
   /** Coins collected across the whole run (shown in the HUD). */
   coins = 0;
   score = 0;
@@ -16,7 +18,7 @@ class GameState {
   currentLevelId = '';
 
   startRun(levelId: string): void {
-    this.lives = 3;
+    this.lives = MAX_LIVES;
     this.coins = 0;
     this.score = 0;
     this.startLevel(levelId);
@@ -40,6 +42,13 @@ class GameState {
     bus.emit('score:changed', { score: this.score });
   }
 
+  restoreHeart(): boolean {
+    if (this.lives <= 0 || this.lives >= MAX_LIVES) return false;
+    this.lives += 1;
+    bus.emit('lives:changed', { lives: this.lives });
+    return true;
+  }
+
   /** Returns true when the player still has lives left. */
   loseLife(): boolean {
     this.lives = Math.max(0, this.lives - 1);
@@ -48,7 +57,7 @@ class GameState {
   }
 
   reset(): void {
-    this.lives = 3;
+    this.lives = MAX_LIVES;
     this.coins = 0;
     this.score = 0;
     this.levelCoins = 0;

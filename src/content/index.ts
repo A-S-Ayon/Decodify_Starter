@@ -7,6 +7,10 @@ import { isMysteryReward } from '@/levels/mysteryReward';
 import { Npc } from '@/entities/Npc';
 import { RelayPad } from '@/entities/RelayPad';
 import { readRelayBridge } from '@/levels/relayBridge';
+import { Drone } from '@/entities/enemies/Drone';
+import { Batbot } from '@/entities/enemies/Batbot';
+import { FrostCrawler } from '@/entities/enemies/FrostCrawler';
+import { Shellbot } from '@/entities/enemies/Shellbot';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -28,6 +32,10 @@ import { Walker } from '@/entities/enemies/Walker';
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
+registerEntity('enemy.drone', (scene, spec) => new Drone(scene, spec.x, spec.y));
+registerEntity('enemy.batbot', (scene, spec) => new Batbot(scene, spec.x, spec.y));
+registerEntity('enemy.shellbot', (scene, spec) => new Shellbot(scene, spec.x, spec.y));
+registerEntity('enemy.frostCrawler', (scene, spec) => new FrostCrawler(scene, spec.x, spec.y));
 
 registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));
 

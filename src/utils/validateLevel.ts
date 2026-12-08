@@ -94,6 +94,9 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
   } else {
     for (const [char, kind] of Object.entries(level.legend)) {
       if (char.length !== 1) fail(`legend key "${char}" must be a single character`);
+      if (kind === 'glossy' && level.environment !== 'ice') {
+        fail('glossy tiles require the ice environment');
+      }
       if (!TILE_KINDS.includes(kind as TileKind)) {
         fail(`legend "${char}" has unknown tile kind "${String(kind)}"`);
       }
@@ -122,7 +125,7 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
     fail('`playerStart` is outside the map');
   } else {
     const startChar = rows[Math.floor(start.y)]?.[Math.floor(start.x)] ?? '.';
-    if (kindForChar(level as LevelDef, startChar) === 'solid') {
+    if (['solid', 'glossy'].includes(kindForChar(level as LevelDef, startChar) ?? '')) {
       fail('`playerStart` is inside a solid tile');
     }
   }
@@ -151,7 +154,7 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
       }
       if (object.type === 'block.mystery') {
         const tag = `objects[${index}] (block.mystery)`;
-        if (!isMysteryReward(object.reward)) fail(`${tag} reward must be coin or score`);
+        if (!isMysteryReward(object.reward)) fail(`${tag} reward must be coin, score, or heart`);
         const { x, y } = object;
         if (
           !Number.isInteger(x) ||

@@ -28,6 +28,7 @@ export interface PlayerSpec {
     fall: number[];
     hurt: number[];
   };
+  poses?: Partial<Record<'land' | 'skid' | 'slide' | 'stomp', number>>;
   runFrameRate: number;
 }
 
@@ -36,13 +37,14 @@ export const PLAYER_SPEC: PlayerSpec = {
   texture: 'hero',
   body: { width: 16, height: 24, offsetX: 8, offsetY: 5 },
   anims: {
-    idle: [0],
+    idle: [0, 8, 0, 8, 0, 9],
     run: [1, 2, 3, 4],
     jump: [5],
     fall: [6],
     hurt: [7],
   },
-  runFrameRate: 12,
+  poses: { land: 10, skid: 11, slide: 12, stomp: 13 },
+  runFrameRate: 14,
 };
 
 /** Swap this for your own subclass to change how the hero moves. */

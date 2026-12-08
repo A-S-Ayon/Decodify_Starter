@@ -6,7 +6,7 @@
  */
 
 /** The kinds of tile the level loader understands. */
-export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring';
+export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring' | 'glossy';
 
 /** A point in **tile** units (fractional values are allowed). */
 export interface TilePoint {
@@ -71,6 +71,7 @@ export interface Theme {
 export interface GameEvents {
   'coins:changed': { coins: number };
   'circuit:changed': { circuit: Circuit };
+  'surface:changed': { glossy: boolean };
   'lives:changed': { lives: number };
   'score:changed': { score: number };
   'level:started': {

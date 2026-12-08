@@ -11,7 +11,7 @@
     "^": "spike",
     "=": "oneway"
   },
-  "hint": "Power A to cross, then switch to B from the stone landing. Hold Jump for raised bridges.",
+  "hint": "Route A then B. A warning ! marks a batbot about to dive where it last spotted you.",
   "map": [
     ".........................................................",
     ".........................................................",
@@ -104,6 +104,16 @@
       "type": "coin",
       "x": 48,
       "y": 13
+    },
+    {
+      "type": "enemy.drone",
+      "x": 15,
+      "y": 9
+    },
+    {
+      "type": "enemy.batbot",
+      "x": 48,
+      "y": 9.5
     }
   ],
   "environment": "fog",

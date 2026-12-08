@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { MysteryBlock } from '../../src/entities/MysteryBlock';
 import type { GameScene } from '../../src/scenes/GameScene';
+import { manualClock } from './manualClock';
 
 async function start(page: Page, stage = 1): Promise<void> {
   await page.goto('/');
@@ -33,29 +34,33 @@ for (const [stage, coins, score] of [
     page,
   }) => {
     await start(page, stage);
+    const step = await manualClock(page);
     const position = async (fromAbove: boolean) => {
       await page.evaluate((above) => {
         const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
         const block = scene.groups.mysteries.getChildren()[0] as MysteryBlock;
         scene.player.body.reset(block.x, above ? block.body.top - 18 : 467);
       }, fromAbove);
-      await page.waitForFunction(() => {
-        const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
-        return scene.player.body.blocked.down;
-      });
+      await step(10);
     };
 
+    const jump = async () => {
+      await page.keyboard.down('Space');
+      await step(14);
+      await page.keyboard.up('Space');
+    };
     await position(true);
     expect(await stats(page)).toEqual({ spent: false, coins: '0', score: 'SCORE 0' });
     await position(false);
-    await page.keyboard.press('Space', { delay: 180 });
-    await expect.poll(() => stats(page)).toEqual({ spent: true, coins, score });
+    await jump();
+    expect(await stats(page)).toEqual({ spent: true, coins, score });
     await position(false);
-    await page.keyboard.press('Space', { delay: 180 });
+    await jump();
     expect(await stats(page)).toEqual({ spent: true, coins, score });
 
     await page.keyboard.press('KeyR');
-    await expect.poll(async () => (await stats(page)).spent).toBe(false);
+    await step(7);
+    expect((await stats(page)).spent).toBe(false);
   });
 }
 

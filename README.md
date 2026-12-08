@@ -64,7 +64,7 @@ Fog draws behind the player, landings and hazards.
 [Level and circuit authoring format](docs/LEVEL_FORMAT.md)
 
 All V2 artwork is original procedural Canvas or Phaser drawing. The game
-retains the starter's 32×32, eight-frame player sheet and collision box.
+retains the starter's 32×32 frame size and player collision box.
 Gameplay runs offline.
 
 ## Version 3 gameplay and audio
@@ -86,6 +86,28 @@ records the current state and how to add verified assets. The Phaser
 [AudioManager](src/systems/AudioManager.ts) handles gesture unlock, track and
 ambience lifecycle, and volume. [AudioSettings](src/systems/AudioSettings.ts)
 stores the independent audio preferences.
+
+## Version 4 enemies and movement
+
+- **Flying Drones** patrol above Storm Circuit, Fogbound Ruins, and Frozen
+  Overload. Stomp from above or pass underneath their patrol lanes.
+- **Batbots** show an exclamation mark before diving at the position where
+  they spotted you. Move away during the warning. They climb back to their
+  patrol lane after the dive.
+- **Shellbots** fold into a stationary shell when stomped. Touch the shell
+  from the side to kick it into other enemies. Frost Crawlers have bright
+  spikes and damage players who try to stomp them.
+- **Heart blocks** restore one of the three hearts. A full-heart hit shows
+  `HEARTS FULL` and leaves the reward available.
+- **Glossy ice** in Frozen Overload has bright streaks. It reduces regular
+  ice braking to 20% of its usual strength and reduces acceleration during
+  reversals to 26% of normal ice acceleration. Standard ice traction resumes
+  after leaving the patch.
+
+The orange hero has an animated visor, a running scarf, and distinct poses
+for landing, skidding, sliding, stomping, and damage. Jump timing, movement
+controls, and collision size use the existing settings. The new sound cues
+use the existing audio manager and stay silent until assets are assigned.
 
 ## Controls
 
@@ -167,7 +189,7 @@ docs/                     CHALLENGES.md, CHARACTERS.md, AI.md, EXTENDING.md, LEV
 | I want to... | Do this |
 | :--- | :--- |
 | Draw a character | Put art in `public/assets/`, load in `PreloadScene`, point a texture key at it |
-| Change the hero's look | Draw a 256x32 sheet and point `PLAYER_SPEC.texture` at it |
+| Change the hero's look | Use an eight-frame 32px strip and set `PLAYER_SPEC.texture`, frame indices, and optional poses |
 | Change how the hero moves | Subclass `Player` and return it from `createPlayer` |
 | Add an NPC | Add `"type": "npc.keeper"` in level JSON, or register a type in `src/content/index.ts` |
 | Add an enemy | Copy `Walker`, change `tick()`, register in `src/content/index.ts` |

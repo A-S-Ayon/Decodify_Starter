@@ -15,7 +15,7 @@
     "S": "spring",
     "^": "spike"
   },
-  "hint": "Wet ground makes stopping slower. Use the spring or ride the lift across the spillway.",
+  "hint": "Wet ground slows braking. Stomp flying drones from above. Ride the lift or use the spring.",
   "map": [
     ".....................................................",
     ".....................................................",
@@ -56,11 +56,11 @@
       "type": "platform.moving",
       "x": 29,
       "y": 14,
-      "dx": 2,
-      "speed": 61
+      "dx": 2.4,
+      "speed": 78
     },
     {
-      "type": "enemy.walker",
+      "type": "enemy.shellbot",
       "x": 22,
       "y": 14
     },
@@ -123,6 +123,11 @@
       "type": "coin",
       "x": 49,
       "y": 14
+    },
+    {
+      "type": "enemy.drone",
+      "x": 36,
+      "y": 11
     }
   ]
 }

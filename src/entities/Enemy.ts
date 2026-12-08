@@ -13,6 +13,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
   alive = true;
+  readonly aerial: boolean = false;
+  readonly stompable: boolean = true;
   points = 100;
   /** How fast the enemy patrols, px/s. */
   speed = 60;
@@ -31,6 +33,16 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   protected abstract tick(time: number, delta: number): void;
+
+  stomp(_time: number): void {
+    this.kill();
+  }
+
+  claimPoints(): number {
+    const points = this.points;
+    this.points = 0;
+    return points;
+  }
 
   /** Stomped: flatten, fade, then remove. */
   kill(): void {

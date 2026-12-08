@@ -35,6 +35,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   readonly spec: PlayerSpec;
   dead = false;
+  glossy = false;
+  sliding = false;
+  private landingUntil = 0;
+  private stompUntil = 0;
+  private hurtUntil = 0;
   private movement = resolveEnvironment().movement;
 
   private coyote = 0;
@@ -87,12 +92,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // --- horizontal movement -------------------------------------------
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const target = dir * TUNING.maxRun;
+    const reversing = dir * this.body.velocity.x < -18;
+    const traction = this.glossy && onGround ? (dir === 0 ? 0.2 : reversing ? 0.26 : 1) : 1;
     const accel = onGround
       ? dir !== 0
         ? TUNING.runAccel * this.movement.acceleration
         : TUNING.runDecel * this.movement.braking
       : TUNING.airAccel;
-    this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
+    this.body.setVelocityX(approach(this.body.velocity.x, target, accel * traction * dt));
 
     if (dir !== 0) {
       this.facing = dir;
@@ -124,20 +131,34 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- animation -------------------------------------------------------
     const vx = Math.abs(this.body.velocity.x);
-    if (!onGround) {
+    const movingAgainstMomentum = reversing && vx > 36;
+    const sliding = onGround && this.glossy && vx > 70 && (dir === 0 || movingAgainstMomentum);
+    if (sliding && !this.sliding) audio.playSfx('iceSlide');
+    this.sliding = sliding;
+
+    if (time < this.hurtUntil) this.play(PLAYER_ANIM.hurt, true);
+    else if (time < this.stompUntil && this.spec.poses?.stomp !== undefined)
+      this.play('player-stomp', true);
+    else if (!onGround || this.body.velocity.y < -30) {
       this.play(this.body.velocity.y < 0 ? PLAYER_ANIM.jump : PLAYER_ANIM.fall, true);
-    } else if (vx > 18) {
-      this.play(PLAYER_ANIM.run, true);
-    } else {
-      this.play(PLAYER_ANIM.idle, true);
-    }
+    } else if (time < this.landingUntil && this.spec.poses?.land !== undefined)
+      this.play('player-land', true);
+    else if (sliding && this.spec.poses?.slide !== undefined) this.play('player-slide', true);
+    else if (movingAgainstMomentum && this.spec.poses?.skid !== undefined)
+      this.play('player-skid', true);
+    else this.play(vx > 18 ? PLAYER_ANIM.run : PLAYER_ANIM.idle, true);
 
     // --- invulnerability blink -------------------------------------------
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
   }
 
+  land(time: number): void {
+    this.landingUntil = time + 105;
+  }
+
   /** A stomp bounce. Refills the jump so chaining feels good. */
   bounce(strength = TUNING.stompBounce): void {
+    this.stompUntil = this.scene.time.now + 120;
     this.body.setVelocityY(-strength);
     this.jumpCutDone = true;
   }
@@ -165,6 +186,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead || this.isInvulnerable(time)) return false;
 
     this.invulnUntil = time + TUNING.invulnMs;
+    this.hurtUntil = time + 180;
     const away = this.x < fromX ? -1 : 1;
     this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
     this.play(PLAYER_ANIM.hurt, true);
