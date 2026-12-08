@@ -48,7 +48,7 @@ survive a reload. `0` clears the overrides and restores the defaults in code.
 
 Rain and ice multiply the ground acceleration and braking values from this
 panel. The panel shows the shared base values. Sun and fog apply 100% of the
-base, rain uses 90% acceleration and 75% braking, and ice uses 55% and 25%.
+base, rain uses 90% acceleration and 75% braking, and ice uses 55% and 18%.
 
 ### The workflow that actually works
 

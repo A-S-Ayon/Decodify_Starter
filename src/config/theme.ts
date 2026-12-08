@@ -91,7 +91,7 @@ export const ENVIRONMENTS: Record<EnvironmentType, Environment> = {
     distant: '#597aa4',
     near: '#416385',
     terrain: { base: '#306785', shadow: '#214364', edge: '#63b9c7', top: '#e0fff8' },
-    movement: { acceleration: 0.55, braking: 0.25 },
+    movement: { acceleration: 0.55, braking: 0.18 },
   },
 };
 

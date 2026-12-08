@@ -25,7 +25,7 @@ describe('level environments', () => {
 
   it('defines traction independently of the tuning defaults', () => {
     expect(resolveEnvironment('rain').movement).toEqual({ acceleration: 0.9, braking: 0.75 });
-    expect(resolveEnvironment('ice').movement).toEqual({ acceleration: 0.55, braking: 0.25 });
+    expect(resolveEnvironment('ice').movement).toEqual({ acceleration: 0.55, braking: 0.18 });
     expect(resolveEnvironment('fog').movement).toEqual({ acceleration: 1, braking: 1 });
   });
 });
